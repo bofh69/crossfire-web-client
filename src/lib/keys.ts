@@ -41,19 +41,27 @@ import { recordKeyInput } from "./websocket-recording";
 // Flag definitions (matching the C KEYF_* constants)
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const KEYF_MOD_SHIFT = 1 << 0; // Fire modifier
-export const KEYF_MOD_CTRL = 1 << 1; // Run modifier
+/** Shift is held (fire). */
+export const KEYF_MOD_SHIFT = 1 << 0;
+/** Ctrl is held (run). */
+export const KEYF_MOD_CTRL = 1 << 1;
+/** Alt is held. */
 export const KEYF_MOD_ALT = 1 << 2;
+/** Meta is held. */
 export const KEYF_MOD_META = 1 << 3;
+/** All the modifier flags. */
 export const KEYF_MOD_MASK =
   KEYF_MOD_SHIFT | KEYF_MOD_CTRL | KEYF_MOD_ALT | KEYF_MOD_META;
-export const KEYF_ANY = 1 << 4; // Match regardless of modifiers
-export const KEYF_EDIT = 1 << 5; // Enter command-editing mode
+/** Match the key whatever modifiers are held. */
+export const KEYF_ANY = 1 << 4;
+/** Put the command in the command line to edit instead of running it. */
+export const KEYF_EDIT = 1 << 5;
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Keybinding structure
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** A key binding: a key with its modifiers and the commands it runs. */
 export interface KeyBind {
   keysym: string; // KeyboardEvent.key (lower-cased for letters)
   flags: number; // KEYF_* bitmask

@@ -9,6 +9,7 @@ import {
   pl_mpos,
 } from "./mapdata";
 
+/** A face head on one layer of a cell, in a map snapshot. */
 export interface ReplayMapdataLayerHeadRecord {
   layer: number;
   face?: number;
@@ -18,6 +19,7 @@ export interface ReplayMapdataLayerHeadRecord {
   animationSpeed?: number;
 }
 
+/** A big-face tail on one layer of a cell, in a map snapshot. */
 export interface ReplayMapdataLayerTailRecord {
   layer: number;
   face: number;
@@ -25,16 +27,19 @@ export interface ReplayMapdataLayerTailRecord {
   sizeY: number;
 }
 
+/** The smoothing level of one layer of a cell, in a map snapshot. */
 export interface ReplayMapdataSmoothRecord {
   layer: number;
   value: number;
 }
 
+/** A label on a cell, in a map snapshot. */
 export interface ReplayMapdataLabelRecord {
   subtype: number;
   label: string;
 }
 
+/** One cell of a map snapshot, relative to the player. */
 export interface ReplayMapdataCellRecord {
   dx: number;
   dy: number;
@@ -46,6 +51,7 @@ export interface ReplayMapdataCellRecord {
   labels: ReplayMapdataLabelRecord[];
 }
 
+/** The map cells around the player at one point of a replay, for tests. */
 export interface ReplayMapdataSnapshot {
   schemaVersion: 1;
   source?: {
@@ -60,6 +66,7 @@ export interface ReplayMapdataSnapshot {
   cells: ReplayMapdataCellRecord[];
 }
 
+/** The result of comparing the map with a snapshot. */
 export interface ReplayMapdataComparisonResult {
   ok: boolean;
   checkedCells: number;
@@ -199,6 +206,7 @@ function normalizeCellAtAbsolute(
   };
 }
 
+/** Take a snapshot of the cells in view that have data (all cells with includeEmptyCells). */
 export function captureReplayMapdataSnapshot(options?: {
   includeEmptyCells?: boolean;
   source?: ReplayMapdataSnapshot["source"];
@@ -265,6 +273,7 @@ function stableStringify(value: unknown): string {
   return JSON.stringify(sortObjectKeysDeep(value));
 }
 
+/** Compare the map with the cells listed in a snapshot; unlisted cells are not checked. */
 export function compareReplayMapdataSnapshot(
   expected: ReplayMapdataSnapshot,
 ): ReplayMapdataComparisonResult {

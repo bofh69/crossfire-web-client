@@ -119,10 +119,12 @@ let globalOffsetY = 0;
 let wantOffsetX = 0;
 let wantOffsetY = 0;
 
+/** The current map drawing offset, in tiles, used while a scroll is predicted. */
 export function getGlobalOffset(): Readonly<{ x: number; y: number }> {
   return { x: globalOffsetX, y: globalOffsetY };
 }
 
+/** The map drawing offset the predicted scroll is moving towards. */
 export function getWantOffset(): Readonly<{ x: number; y: number }> {
   return { x: wantOffsetX, y: wantOffsetY };
 }
@@ -150,19 +152,23 @@ let walkDirFn: (dir: number) => void = () => {};
 /** Called when `run_move_to` wants to run in a direction. */
 let runDirFn: (dir: number) => void = () => {};
 
+/** Set the function that returns a face's size in tiles. */
 export function setGetMapImageSize(
   fn: (face: number) => { w: number; h: number },
 ): void {
   getMapImageSizeFn = fn;
 }
+/** Set the function move-to calls to stop running. */
 export function setStopRun(fn: () => void): void {
   stopRunFn = fn;
   updateMoveToCallbacks();
 }
+/** Set the function move-to calls to walk one step. */
 export function setWalkDir(fn: (dir: number) => void): void {
   walkDirFn = fn;
   updateMoveToCallbacks();
 }
+/** Set the function move-to calls to run. */
 export function setRunDir(fn: (dir: number) => void): void {
   runDirFn = fn;
   updateMoveToCallbacks();
@@ -2239,6 +2245,7 @@ export function mapdata_animation(): boolean {
 // Player position and movement (delegated to mapdata_moveto.ts)
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** The player's position in the virtual map: the centre of the view. */
 export function pl_mpos(): { px: number; py: number } {
   const vw = useConfig.mapWidth || viewWidth;
   const vh = useConfig.mapHeight || viewHeight;

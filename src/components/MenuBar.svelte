@@ -162,10 +162,12 @@
     return false;
   }
 
+  /** Whether one of the menu-bar dropdowns is open. */
   export function hasOpenMenu(): boolean {
     return activeMenu !== null;
   }
 
+  /** Close the open menu-bar dropdown, if any. */
   export function closeOpenMenu(): void {
     closeMenu();
   }

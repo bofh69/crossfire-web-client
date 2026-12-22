@@ -244,6 +244,7 @@ export function expBarPercent(exp: bigint, level: number): number {
   return Math.max(0, Math.min(100, ratio * 100));
 }
 
+/** Handle `stats`: update the player's statistics. */
 export function StatsCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   while (reader.remaining > 0) {

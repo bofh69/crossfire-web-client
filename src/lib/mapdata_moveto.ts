@@ -14,8 +14,11 @@ export type PlMposFn = () => { px: number; py: number };
 
 // ── State ───────────────────────────────────────────────────────────────────
 
+/** The move-to destination's x in virtual map coordinates. */
 export let moveToX = 0;
+/** The move-to destination's y in virtual map coordinates. */
 export let moveToY = 0;
+/** Whether move-to attacks what is at the destination. */
 export let moveToAttack = false;
 
 /**

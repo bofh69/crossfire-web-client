@@ -851,10 +851,12 @@ export function startButtonConfig(onDone: (button: ButtonId) => void): void {
   );
 }
 
+/** Keep the stick setup chosen in axis configuration and save it. */
 export function acceptAxisConfig(): void {
   doAcceptAxisConfig(gamepadState.activeProfile, saveGamepadConfig);
 }
 
+/** The direction (0-8) the stick being tested in axis configuration points in. */
 export function getAxisTestDirection(): number {
   return doGetAxisTestDirection(
     gamepadState.activeGamepadIndex,
@@ -1043,10 +1045,12 @@ export function getButtonCommand(button: ButtonId): string | null {
 // HP vibration (delegated to gamepad_vibration.ts)
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** Tell the gamepad about a new HP value, so it can vibrate when the player is hurt. */
 export function notifyHpUpdate(hp: number, maxHp: number): void {
   doNotifyHpUpdate(hp, maxHp, gamepadState.activeGamepadIndex);
 }
 
+/** Forget the last HP value, so the next one does not count as damage. */
 export function resetHpTracking(): void {
   doResetHpTracking();
 }

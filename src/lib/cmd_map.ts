@@ -250,6 +250,7 @@ function extractMapPath(message: string): string {
   return match ? match[1]! : "";
 }
 
+/** Handle the server's `setup` reply: record the options it accepted. */
 export function SetupCmd(data: string): void {
   const parts = data.split(" ");
   for (let i = 0; i < parts.length - 1; i += 2) {
@@ -294,6 +295,7 @@ export function SetupCmd(data: string): void {
   }
 }
 
+/** Handle `newmap`: the player changed maps, so clear the map unless the newmap only answers our own mapsize request. */
 export function NewmapCmd(): void {
   if (pendingMapsizeSuppressions > 0) {
     pendingMapsizeSuppressions--;
@@ -315,6 +317,7 @@ export function NewmapCmd(): void {
   }
 }
 
+/** Handle `map2`: update map cells, layers, darkness and labels, and scroll the view. */
 export function Map2Cmd(data: DataView, len: number): void {
   const t0 = performance.now();
   let tileCount = 0;
@@ -416,6 +419,7 @@ export function Map2Cmd(data: DataView, len: number): void {
   gameEvents.emit("mapUpdate");
 }
 
+/** Handle `map_scroll`: scroll the map by the given x and y. */
 export function mapScrollCmd(data: string): void {
   const parts = data.trim().split(" ");
   if (parts.length >= 2) {
@@ -424,6 +428,7 @@ export function mapScrollCmd(data: string): void {
   }
 }
 
+/** Handle `magicmap`: store the magic map and fill unseen cells with it. */
 export function MagicMapCmd(data: DataView, len: number): void {
   // The magicmap packet is MIXED format: ASCII header + binary data.
   // Header: "%d %d %d %d " (mmapx mmapy pmapx pmapy), then raw bytes.
@@ -508,6 +513,7 @@ export function MagicMapCmd(data: DataView, len: number): void {
   gameEvents.emit("magicMap");
 }
 
+/** Handle `anim`: define an animation as its list of faces. */
 export function AnimCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const animId = reader.readUint16();
@@ -527,6 +533,7 @@ export function AnimCmd(data: DataView, len: number): void {
   animations[animId] = anim;
 }
 
+/** Handle `smooth`: record the smoothing face of a face. */
 export function SmoothCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const face = reader.readUint16();

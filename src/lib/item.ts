@@ -386,6 +386,7 @@ const numberWords: string[] = [
   "twenty",
 ];
 
+/** Return `i` as an English word up to twenty, otherwise as digits. */
 export function getNumber(i: number): string {
   if (i <= 20) {
     return numberWords[i]!;
@@ -408,16 +409,22 @@ let map: Item = newItem();
 map.weight = -1;
 
 /** External references that must be wired up by the application. */
+/** The connection to the server, used to send item commands. */
 export let csocket: CrossfireSocket | null = null;
+/** The player state, for the open container. */
 export let cpl: Player | null = null;
+/** Animations by id, used to animate item faces. */
 export let animations: Animation[] = [];
 
+/** Set the connection used to send item commands. */
 export function setCSocket(s: CrossfireSocket): void {
   csocket = s;
 }
+/** Set the player state. */
 export function setCpl(p: Player): void {
   cpl = p;
 }
+/** Set the animation table used to animate item faces. */
 export function setAnimations(a: Animation[]): void {
   animations = a;
 }
@@ -446,12 +453,15 @@ let itemEventItemDeleting: (it: Item) => void = () => {};
 let itemEventContainerClearing: (container: Item) => void = () => {};
 let itemEventItemChanged: (it: Item) => void = () => {};
 
+/** Set the function called before an item is removed. */
 export function onItemDeleting(cb: (it: Item) => void): void {
   itemEventItemDeleting = cb;
 }
+/** Set the function called before everything inside an item is removed. */
 export function onContainerClearing(cb: (container: Item) => void): void {
   itemEventContainerClearing = cb;
 }
+/** Set the function called after an item's values change. */
 export function onItemChanged(cb: (it: Item) => void): void {
   itemEventItemChanged = cb;
 }

@@ -22,6 +22,7 @@ import { getLastNcomSeqSent, sendCommand } from "./player.js";
 
 // ── Quest ──────────────────────────────────────────────────────────────────
 
+/** A quest of the current character, from `addquest` and `updquest`. */
 export interface Quest {
   code: number;
   title: string;
@@ -44,11 +45,13 @@ export function clearCharacterNotifications(): void {
   knowledgeItems.clear();
 }
 
+/** Forget all quests and knowledge, including the knowledge type information of the connection. */
 export function clearNotifications(): void {
   clearCharacterNotifications();
   knowledgeTypeInfos.clear();
 }
 
+/** Handle `addquest`: add quests to the quest list. */
 export function AddQuestCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   try {
@@ -68,6 +71,7 @@ export function AddQuestCmd(data: DataView, len: number): void {
   gameEvents.emit("questUpdate");
 }
 
+/** Handle `updquest`: update the step or end state of a known quest. */
 export function UpdQuestCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   try {
@@ -155,6 +159,7 @@ export function notifyQuestInfoAck(seq: number): void {
 
 // ── Knowledge ──────────────────────────────────────────────────────────────
 
+/** An item of the current character's knowledge, from `addknowledge`. */
 export interface KnowledgeItem {
   code: number;
   type: string;
@@ -162,6 +167,7 @@ export interface KnowledgeItem {
   face: number;
 }
 
+/** A knowledge type the server knows, from `replyinfo knowledge_info`. */
 export interface KnowledgeTypeInfo {
   type: string;
   displayName: string;
@@ -195,6 +201,7 @@ export function parseKnowledgeInfo(text: string): void {
   gameEvents.emit("knowledgeUpdate");
 }
 
+/** Handle `addknowledge`: add items to the knowledge list. */
 export function AddKnowledgeCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   try {

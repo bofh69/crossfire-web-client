@@ -40,6 +40,7 @@ import {
 /** Known spells */
 export const spells: Spell[] = [];
 
+/** Handle `player`: a character has entered the game; set up the player object and reset per-character state. */
 export function PlayerCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const tag = reader.readInt32();
@@ -79,6 +80,7 @@ export function PlayerCmd(data: DataView, len: number): void {
   gameEvents.emit("knowledgeUpdate");
 }
 
+/** Handle `item2`: add or update items in the inventory, a container or the ground. */
 export function Item2Cmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const location = reader.readInt32();
@@ -120,6 +122,7 @@ export function Item2Cmd(data: DataView, len: number): void {
   if (hotbarChanged) gameEvents.emit("hotbarUpdate");
 }
 
+/** Handle `upditem`: change the fields of one item that the UPD_* flags list. */
 export function UpdateItemCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const updateFlags = reader.readUint8();
@@ -185,6 +188,7 @@ export function UpdateItemCmd(data: DataView, len: number): void {
   gameEvents.emit("playerUpdate");
 }
 
+/** Handle `delitem`: remove items by tag. */
 export function DeleteItemCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   while (reader.remaining > 0) {
@@ -195,6 +199,7 @@ export function DeleteItemCmd(data: DataView, len: number): void {
   gameEvents.emit("playerUpdate");
 }
 
+/** Handle `delinv`: remove everything inside an item, or on the ground for tag 0. */
 export function DeleteInventoryCmd(data: string): void {
   const tag = parseInt(data, 10);
   const item = locateItem(tag);
@@ -219,6 +224,7 @@ export function setSpellmonLevel(value: string): void {
   if (value === "1" || value === "2") spellmonLevel = Number(value);
 }
 
+/** Handle `addspell`: add spells to the spell list. */
 export function AddspellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   let hotbarChanged = false;
@@ -270,6 +276,7 @@ export function AddspellCmd(data: DataView, len: number): void {
   if (hotbarChanged) gameEvents.emit("hotbarUpdate");
 }
 
+/** Handle `updspell`: change the mana, grace or damage of a known spell. */
 export function UpdspellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const flags = reader.readUint8();
@@ -288,6 +295,7 @@ export function UpdspellCmd(data: DataView, len: number): void {
   gameEvents.emit("spellUpdate");
 }
 
+/** Handle `delspell`: remove a spell from the spell list. */
 export function DeleteSpellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const tag = reader.readInt32();

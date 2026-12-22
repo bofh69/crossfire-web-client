@@ -55,10 +55,12 @@ let lastNcomSeqSent = -1;
 
 // ── Module wiring ────────────────────────────────────────────────────────────
 
+/** Set the connection used to send commands. */
 export function setSocket(sock: CrossfireSocket): void {
   csocket = sock;
 }
 
+/** Set the player state. */
 export function setCpl(p: Player): void {
   cpl = p;
 }
@@ -105,6 +107,7 @@ export function newPlayer(
 
 // ── Simple commands ──────────────────────────────────────────────────────────
 
+/** Ask the server what is at view position (x, y), relative to the player. */
 export function lookAt(x: number, y: number): void {
   if (!csocket) {
     return;
@@ -113,6 +116,7 @@ export function lookAt(x: number, y: number): void {
   notifyUiNavCommandIssued();
 }
 
+/** Apply (use, wear, open...) the item with tag `tag`. */
 export function clientSendApply(tag: number): void {
   if (!csocket) {
     return;
@@ -121,6 +125,7 @@ export function clientSendApply(tag: number): void {
   notifyUiNavCommandIssued();
 }
 
+/** Examine the item with tag `tag`. */
 export function clientSendExamine(tag: number): void {
   if (!csocket) {
     return;
@@ -151,6 +156,7 @@ export function clientSendMove(
 
 // ── Fire / Run ───────────────────────────────────────────────────────────────
 
+/** Fire in direction `dir`, unless already firing that way. */
 export function fireDir(dir: number): void {
   if (cpl && cpl.inputState !== InputState.Playing) {
     return;
@@ -167,6 +173,7 @@ export function fireDir(dir: number): void {
   }
 }
 
+/** Mark firing as stopped; clearFire() sends the fire_stop. */
 export function stopFire(): void {
   if (cpl && cpl.inputState !== InputState.Playing) {
     return;
@@ -182,6 +189,7 @@ export function clearFire(): void {
   }
 }
 
+/** Run in direction `dir`, unless already running that way. */
 export function runDir(dir: number): void {
   if (dir !== drun) {
     if (sendCommand(`run ${dir}`, -1, SC_NORMAL)) {
@@ -192,11 +200,13 @@ export function runDir(dir: number): void {
   }
 }
 
+/** Send run_stop and mark running as stopped. */
 export function stopRun(): void {
   sendCommand("run_stop", -1, SC_FIRERUN);
   drun |= 0x100;
 }
 
+/** Send run_stop if running, and forget the run direction. */
 export function clearRun(): void {
   if (drun !== -1) {
     sendCommand("run_stop", -1, SC_FIRERUN);

@@ -9,6 +9,7 @@ const DB_NAME = "crossfire_cache";
 const CONFIG_BACKUP_MAGIC = "crossfire-web-client-config-backup";
 const CONFIG_BACKUP_VERSION = 1;
 
+/** A backup of all settings, as saved to and restored from a file. */
 export interface ConfigBackupV1 {
   magic: typeof CONFIG_BACKUP_MAGIC;
   version: typeof CONFIG_BACKUP_VERSION;
@@ -196,6 +197,7 @@ export function loadConfig<T>(key: string, defaultValue: T): T {
   }
 }
 
+/** Make a backup of all settings. */
 export function exportConfigBackup(): ConfigBackupV1 {
   const values: Record<string, unknown> = {};
   for (const fullKey of prefixedStorageKeys()) {
@@ -215,6 +217,7 @@ export function exportConfigBackup(): ConfigBackupV1 {
   };
 }
 
+/** Replace all settings with a backup.  The old settings are kept if it cannot be written. */
 export function importConfigBackup(rawData: unknown): void {
   if (!isConfigBackupV1(rawData)) {
     throw new Error("Invalid configuration backup file.");
@@ -246,6 +249,7 @@ export function importConfigBackup(rawData: unknown): void {
   migrateConfigKeys(store);
 }
 
+/** Whether `data` looks like a settings backup this version can restore. */
 export function isConfigBackupV1(data: unknown): data is ConfigBackupV1 {
   if (!data || typeof data !== "object") return false;
   const obj = data as Record<string, unknown>;

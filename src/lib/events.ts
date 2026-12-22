@@ -10,6 +10,7 @@ import type { Stats } from "./protocol.js";
 
 // ── Event payload map ──────────────────────────────────────────────────────
 
+/** A character of the logged-in account, from `accountplayers`. */
 export interface AccountPlayer {
   name: string;
   charClass: string;
