@@ -386,6 +386,7 @@ const numberWords: string[] = [
   "twenty",
 ];
 
+/** Return `i` as an English word up to twenty, otherwise as digits. */
 export function getNumber(i: number): string {
   if (i <= 20) {
     return numberWords[i]!;
@@ -408,16 +409,22 @@ let map: Item = newItem();
 map.weight = -1;
 
 /** External references that must be wired up by the application. */
+/** The connection to the server, used to send item commands. */
 export let csocket: CrossfireSocket | null = null;
+/** The player state, for the open container. */
 export let cpl: Player | null = null;
+/** Animations by id, used to animate item faces. */
 export let animations: Animation[] = [];
 
+/** Set the connection used to send item commands. */
 export function setCSocket(s: CrossfireSocket): void {
   csocket = s;
 }
+/** Set the player state. */
 export function setCpl(p: Player): void {
   cpl = p;
 }
+/** Set the animation table used to animate item faces. */
 export function setAnimations(a: Animation[]): void {
   animations = a;
 }
@@ -446,12 +453,15 @@ let itemEventItemDeleting: (it: Item) => void = () => {};
 let itemEventContainerClearing: (container: Item) => void = () => {};
 let itemEventItemChanged: (it: Item) => void = () => {};
 
+/** Set the function called before an item is removed. */
 export function onItemDeleting(cb: (it: Item) => void): void {
   itemEventItemDeleting = cb;
 }
+/** Set the function called before everything inside an item is removed. */
 export function onContainerClearing(cb: (container: Item) => void): void {
   itemEventContainerClearing = cb;
 }
+/** Set the function called after an item's values change. */
 export function onItemChanged(cb: (it: Item) => void): void {
   itemEventItemChanged = cb;
 }
@@ -594,6 +604,25 @@ function addItem(env: Item, op: Item): void {
   } else {
     last.next = op;
   }
+}
+
+/**
+ * Take `op` out of its parent's inventory list.  Does nothing if it is not
+ * in the list, so an item can safely be unlinked twice.
+ */
+function unlinkItem(op: Item): void {
+  if (op.prev) {
+    op.prev.next = op.next;
+  } else if (op.env && op.env.inv === op) {
+    op.env.inv = op.next;
+  } else {
+    return;
+  }
+  if (op.next) {
+    op.next.prev = op.prev;
+  }
+  op.prev = null;
+  op.next = null;
 }
 
 /** Create a new item with the given `tag`, insert it into `env`. */
@@ -810,16 +839,10 @@ export function removeItem(op: Item | null): void {
     removeItemInventory(op);
   }
 
-  if (op.prev) {
-    op.prev.next = op.next;
-  } else if (op.env) {
-    op.env.inv = op.next;
-  }
-  if (op.next) {
-    op.next.prev = op.prev;
-  }
+  unlinkItem(op);
 
-  // Don't delete the open container from the map.
+  // Don't delete the open container from the map, so updateItem() can link
+  // it back in when the server lists it again.
   if (cpl && cpl.container === op) {
     return;
   }
@@ -941,7 +964,12 @@ export function updateItem(
   type: number,
 ): void {
   if (player.tag === tag) {
-    player.dName = name;
+    // upditem only carries a name when UPD_NAME is set; keep the old one
+    // otherwise.  The name buffer is "singular\0plural".
+    if (name.length > 0) {
+      const nulIdx = name.indexOf("\0");
+      player.dName = nulIdx >= 0 ? name.substring(0, nulIdx) : name;
+    }
     player.nrof = nrof;
     player.weight = weight / 1000;
     player.face = face;
@@ -959,11 +987,25 @@ export function updateItem(
   const env = locateItem(loc);
 
   if (ip && ip.env !== env) {
-    removeItem(ip);
-    ip = null;
+    if (env && cpl?.container === ip) {
+      // Keep the open container's object when it moves (e.g. it is
+      // dropped), so cpl.container still sees the update that closes it.
+      if (ip.env) ip.env.invUpdated = true;
+      unlinkItem(ip);
+      addItem(env, ip);
+      env.invUpdated = true;
+    } else {
+      removeItem(ip);
+      ip = null;
+    }
   }
   if (!ip) {
     ip = createNewItem(env, tag);
+  } else if (env && ip.prev === null && env.inv !== ip) {
+    // The open container is kept when its list is cleared (e.g. the look
+    // window is refreshed); link it back in now that it is sent again.
+    addItem(env, ip);
+    env.invUpdated = true;
   }
   setItemValues(ip, name, weight, face, flags, anim, animspeed, nrof, type);
 

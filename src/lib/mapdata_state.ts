@@ -39,10 +39,12 @@ export const script_pos: PlayerPosition = { x: 0, y: 0 };
 
 /** View dimensions (tiles). */
 export let viewWidth = 0;
+/** View height in tiles. */
 export let viewHeight = 0;
 
 /** Virtual map dimensions. */
 export let mapWidth = 0;
+/** Virtual map height in tiles. */
 export let mapHeight = 0;
 
 // ── Scalar per-cell typed arrays ─────────────────────────────────────────────

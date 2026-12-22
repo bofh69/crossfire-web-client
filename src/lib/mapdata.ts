@@ -42,6 +42,7 @@ import {
   setMoveToCallbacks,
   run_move_to as runMoveToInternal,
   clear_move_to as clearMoveToInternal,
+  shift_move_to,
 } from "./mapdata_moveto";
 import {
   L,
@@ -118,10 +119,12 @@ let globalOffsetY = 0;
 let wantOffsetX = 0;
 let wantOffsetY = 0;
 
+/** The current map drawing offset, in tiles, used while a scroll is predicted. */
 export function getGlobalOffset(): Readonly<{ x: number; y: number }> {
   return { x: globalOffsetX, y: globalOffsetY };
 }
 
+/** The map drawing offset the predicted scroll is moving towards. */
 export function getWantOffset(): Readonly<{ x: number; y: number }> {
   return { x: wantOffsetX, y: wantOffsetY };
 }
@@ -149,19 +152,23 @@ let walkDirFn: (dir: number) => void = () => {};
 /** Called when `run_move_to` wants to run in a direction. */
 let runDirFn: (dir: number) => void = () => {};
 
+/** Set the function that returns a face's size in tiles. */
 export function setGetMapImageSize(
   fn: (face: number) => { w: number; h: number },
 ): void {
   getMapImageSizeFn = fn;
 }
+/** Set the function move-to calls to stop running. */
 export function setStopRun(fn: () => void): void {
   stopRunFn = fn;
   updateMoveToCallbacks();
 }
+/** Set the function move-to calls to walk one step. */
 export function setWalkDir(fn: (dir: number) => void): void {
   walkDirFn = fn;
   updateMoveToCallbacks();
 }
+/** Set the function move-to calls to run. */
 export function setRunDir(fn: (dir: number) => void): void {
   runDirFn = fn;
   updateMoveToCallbacks();
@@ -718,11 +725,15 @@ function recenterVirtualMapView(diffX: number, diffY: number): void {
     cellLabels.clear();
     pl_pos.x = Math.floor(mapWidth / 2 - viewWidth / 2);
     pl_pos.y = Math.floor(mapHeight / 2 - viewHeight / 2);
+    // The old destination's square is no longer on the map.
+    clearMoveToInternal();
     return;
   }
 
   pl_pos.x += shiftX;
   pl_pos.y += shiftY;
+  // The move-to destination is in virtual map coordinates too.
+  shift_move_to(shiftX, shiftY);
 
   // Compute copy region.
   let srcX: number, dstX: number, lenX: number;
@@ -923,9 +934,13 @@ export function mapdata_set_size(viewx: number, viewy: number): void {
       mapdataAlloc(neededSize, neededSize);
       pl_pos.x = Math.floor(neededSize / 2) - Math.floor(viewx / 2);
       pl_pos.y = Math.floor(neededSize / 2) - Math.floor(viewy / 2);
+      clearMoveToInternal();
     }
   }
   setViewSize(viewx, viewy);
+  // Moving pl_pos for a bigger view can bring it too close to the edge of
+  // the virtual map for big faces; shift the map back into range.
+  if (mapWidth > 0) recenterVirtualMapView(0, 0);
 }
 
 /** Deallocate all map data. */
@@ -2045,6 +2060,23 @@ export function mapdata_scroll(dx: number, dy: number): void {
     }
   }
 
+  // Tiles leaving the view are no longer seen: turn them to fog, or they
+  // would be drawn as visible outside the server's view area.
+  const leaveW = Math.min(Math.abs(dx), viewWidth);
+  const leaveH = Math.min(Math.abs(dy), viewHeight);
+  const leaveX0 = dx > 0 ? 0 : viewWidth - leaveW;
+  const leaveY0 = dy > 0 ? 0 : viewHeight - leaveH;
+  for (let y = 0; y < viewHeight; y++) {
+    for (let x = leaveX0; x < leaveX0 + leaveW; x++) {
+      mapdataClear(x, y);
+    }
+  }
+  for (let x = 0; x < viewWidth; x++) {
+    for (let y = leaveY0; y < leaveY0 + leaveH; y++) {
+      mapdataClear(x, y);
+    }
+  }
+
   pl_pos.x += dx;
   pl_pos.y += dy;
 
@@ -2110,6 +2142,7 @@ export function mapdata_newmap(): void {
   tailSizeX.fill(0);
   tailSizeY.fill(0);
   smooth.fill(0);
+  layerUpdatedAfterClear.fill(0);
   cellLabels.clear();
 
   // Clear bigfaces.
@@ -2212,6 +2245,7 @@ export function mapdata_animation(): boolean {
 // Player position and movement (delegated to mapdata_moveto.ts)
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** The player's position in the virtual map: the centre of the view. */
 export function pl_mpos(): { px: number; py: number } {
   const vw = useConfig.mapWidth || viewWidth;
   const vh = useConfig.mapHeight || viewHeight;

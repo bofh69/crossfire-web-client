@@ -18,6 +18,8 @@ import {
   type Spell,
 } from "./protocol.js";
 import { BinaryReader } from "./binary_reader.js";
+import { clearCharacterNotifications } from "./cmd_notifications.js";
+import { playerStats, resetPlayerStats } from "./cmd_stats.js";
 import {
   locateItem,
   removeItem,
@@ -38,6 +40,7 @@ import {
 /** Known spells */
 export const spells: Spell[] = [];
 
+/** Handle `player`: a character has entered the game; set up the player object and reset per-character state. */
 export function PlayerCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const tag = reader.readInt32();
@@ -59,6 +62,10 @@ export function PlayerCmd(data: DataView, len: number): void {
     removeItemInventory(cpl.below);
   }
   spells.length = 0;
+  // Stats, quests and knowledge of a character played earlier on this
+  // connection (e.g. after a bed to reality) must not carry over.
+  resetPlayerStats();
+  clearCharacterNotifications();
   resetPlayerData();
   newPlayer(tag, name, weight, face);
   registerPlayerTag(tag);
@@ -68,8 +75,12 @@ export function PlayerCmd(data: DataView, len: number): void {
   // that hotbar face/tag matching works regardless of loginmethod ordering.
   gameEvents.emit("characterLogin", name);
   gameEvents.emit("playerUpdate");
+  gameEvents.emit("statsUpdate", playerStats);
+  gameEvents.emit("questUpdate");
+  gameEvents.emit("knowledgeUpdate");
 }
 
+/** Handle `item2`: add or update items in the inventory, a container or the ground. */
 export function Item2Cmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const location = reader.readInt32();
@@ -111,6 +122,7 @@ export function Item2Cmd(data: DataView, len: number): void {
   if (hotbarChanged) gameEvents.emit("hotbarUpdate");
 }
 
+/** Handle `upditem`: change the fields of one item that the UPD_* flags list. */
 export function UpdateItemCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const updateFlags = reader.readUint8();
@@ -176,6 +188,7 @@ export function UpdateItemCmd(data: DataView, len: number): void {
   gameEvents.emit("playerUpdate");
 }
 
+/** Handle `delitem`: remove items by tag. */
 export function DeleteItemCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   while (reader.remaining > 0) {
@@ -186,6 +199,7 @@ export function DeleteItemCmd(data: DataView, len: number): void {
   gameEvents.emit("playerUpdate");
 }
 
+/** Handle `delinv`: remove everything inside an item, or on the ground for tag 0. */
 export function DeleteInventoryCmd(data: string): void {
   const tag = parseInt(data, 10);
   const item = locateItem(tag);
@@ -197,6 +211,20 @@ export function DeleteInventoryCmd(data: string): void {
   gameEvents.emit("playerUpdate");
 }
 
+/** The spellmon level the server agreed to: 2 adds usage and requirements. */
+let spellmonLevel = 1;
+
+/**
+ * Record the server's answer to `setup spellmon`; the client asks for 1 and
+ * then 2, so the last value accepted is the one in use.
+ *
+ * @param value The setup reply value ("1", "2" or "FALSE").
+ */
+export function setSpellmonLevel(value: string): void {
+  if (value === "1" || value === "2") spellmonLevel = Number(value);
+}
+
+/** Handle `addspell`: add spells to the spell list. */
 export function AddspellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   let hotbarChanged = false;
@@ -215,16 +243,14 @@ export function AddspellCmd(data: DataView, len: number): void {
     const msgLen = reader.readInt16();
     const message = reader.readString(msgLen);
 
-    // spellmon 2 extension fields (always present: client requests spellmon 2).
+    // spellmon 2 extension fields, only sent when the server accepted it.
     // usage: 1 byte (SPELL_USAGE_*); requirements: 1-byte length + string
     let usage = 0;
     let requirements = "";
-    if (reader.remaining > 0) {
+    if (spellmonLevel >= 2) {
       usage = reader.readUint8();
-      if (reader.remaining > 0) {
-        const reqLen = reader.readUint8();
-        requirements = reader.readString(reqLen);
-      }
+      const reqLen = reader.readUint8();
+      requirements = reader.readString(reqLen);
     }
 
     const spell: Spell = {
@@ -250,6 +276,7 @@ export function AddspellCmd(data: DataView, len: number): void {
   if (hotbarChanged) gameEvents.emit("hotbarUpdate");
 }
 
+/** Handle `updspell`: change the mana, grace or damage of a known spell. */
 export function UpdspellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const flags = reader.readUint8();
@@ -268,6 +295,7 @@ export function UpdspellCmd(data: DataView, len: number): void {
   gameEvents.emit("spellUpdate");
 }
 
+/** Handle `delspell`: remove a spell from the spell list. */
 export function DeleteSpellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const tag = reader.readInt32();

@@ -41,19 +41,27 @@ import { recordKeyInput } from "./websocket-recording";
 // Flag definitions (matching the C KEYF_* constants)
 // ──────────────────────────────────────────────────────────────────────────────
 
-export const KEYF_MOD_SHIFT = 1 << 0; // Fire modifier
-export const KEYF_MOD_CTRL = 1 << 1; // Run modifier
+/** Shift is held (fire). */
+export const KEYF_MOD_SHIFT = 1 << 0;
+/** Ctrl is held (run). */
+export const KEYF_MOD_CTRL = 1 << 1;
+/** Alt is held. */
 export const KEYF_MOD_ALT = 1 << 2;
+/** Meta is held. */
 export const KEYF_MOD_META = 1 << 3;
+/** All the modifier flags. */
 export const KEYF_MOD_MASK =
   KEYF_MOD_SHIFT | KEYF_MOD_CTRL | KEYF_MOD_ALT | KEYF_MOD_META;
-export const KEYF_ANY = 1 << 4; // Match regardless of modifiers
-export const KEYF_EDIT = 1 << 5; // Enter command-editing mode
+/** Match the key whatever modifiers are held. */
+export const KEYF_ANY = 1 << 4;
+/** Put the command in the command line to edit instead of running it. */
+export const KEYF_EDIT = 1 << 5;
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Keybinding structure
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** A key binding: a key with its modifiers and the commands it runs. */
 export interface KeyBind {
   keysym: string; // KeyboardEvent.key (lower-cased for letters)
   flags: number; // KEYF_* bitmask
@@ -102,23 +110,30 @@ function keybindFind(keysym: string, flags: number): KeyBind | null {
 // Insert / remove
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** Return `arr` without the bindings that collide with keysym/flags. */
+function withoutSame(arr: KeyBind[], keysym: string, flags: number): KeyBind[] {
+  return arr.filter((kb) => {
+    if (kb.keysym !== keysym) return true;
+    if (kb.flags & KEYF_ANY || flags & KEYF_ANY) return false;
+    if ((kb.flags & KEYF_MOD_MASK) === (flags & KEYF_MOD_MASK)) return false;
+    return true;
+  });
+}
+
 function keybindInsert(
   keysym: string,
   flags: number,
   command: string,
   isGlobal = false,
 ): void {
-  // Remove any existing binding with same keysym & flags from both arrays.
-  function removeSame(arr: KeyBind[]): KeyBind[] {
-    return arr.filter((kb) => {
-      if (kb.keysym !== keysym) return true;
-      if (kb.flags & KEYF_ANY || flags & KEYF_ANY) return false;
-      if ((kb.flags & KEYF_MOD_MASK) === (flags & KEYF_MOD_MASK)) return false;
-      return true;
-    });
+  // Replace a colliding binding only in the target list.  A character
+  // binding overrides a global one through lookup order; removing the global
+  // one here would lose it for every other character once saved.
+  if (isGlobal) {
+    globalBindings = withoutSame(globalBindings, keysym, flags);
+  } else {
+    charBindings = withoutSame(charBindings, keysym, flags);
   }
-  globalBindings = removeSame(globalBindings);
-  charBindings = removeSame(charBindings);
 
   const kb: KeyBind = {
     keysym,
@@ -229,7 +244,10 @@ function loadDefaultBindings(): void {
     ["?", "A", "help"],
     ["a", "N", "apply"],
     ["d", "N", "disarm"],
-    ["e", "NR", "examine"],
+    // Each entry has one modifier combination: "N" adds no modifier bits,
+    // so a combined "NR" would only bind the run (R) variant.
+    ["e", "N", "examine"],
+    ["e", "R", "examine"],
     ["m", "N", "use_skill meditation"],
     ["p", "N", "use_skill praying"],
     ["s", "F", "brace"],
@@ -280,11 +298,10 @@ function loadDefaultBindings(): void {
     ["PageDown", "A", "southeast"],
     ["Clear", "A", "stay"], // numpad 5 in nav mode (all platforms)
 
-    // Action rotation
+    // Action rotation.  "A" covers the main and numpad keys with or without
+    // Shift; a later "N" or "F" entry for the same key would replace it.
     ["+", "A", "rotateshoottype"],
     ["-", "A", "rotateshoottype -"],
-    ["-", "N", "rotateshoottype -1"],
-    ["+", "NF", "rotateshoottype"],
   ];
 
   for (const [keysym, flagStr, command] of defs) {
@@ -322,14 +339,48 @@ function saveBindings(): void {
   }
 }
 
+/** True if `v` is a saved binding with all its fields. */
+function isSavedBinding(v: unknown): v is SavedBinding {
+  if (!v || typeof v !== "object") return false;
+  const b = v as Record<string, unknown>;
+  return (
+    typeof b.keysym === "string" &&
+    typeof b.flags === "string" &&
+    typeof b.command === "string"
+  );
+}
+
 function loadGlobalBindings(): boolean {
   const data = loadConfig<SavedBinding[] | null>(STORAGE_KEY, null);
   if (!data || !Array.isArray(data)) return false;
   globalBindings = [];
   for (const entry of data) {
+    if (!isSavedBinding(entry)) continue;
     keybindInsert(entry.keysym, parseFlags(entry.flags), entry.command, true);
   }
+  repairSavedBindings();
   return true;
+}
+
+/** Config key holding the number of saved-binding repairs applied. */
+const REPAIRS_STORAGE_KEY = "keybindings_repairs";
+
+/**
+ * Repair global bindings saved by older versions, once.  Repair 1: the
+ * default "e" binding was saved for Ctrl+e only, so plain e did nothing.
+ */
+function repairSavedBindings(): void {
+  if (loadConfig<number>(REPAIRS_STORAGE_KEY, 0) >= 1) return;
+  const has = (pred: (kb: KeyBind) => boolean): boolean =>
+    globalBindings.some((kb) => kb.keysym === "e" && pred(kb));
+  if (
+    has((kb) => kb.flags === KEYF_MOD_CTRL && kb.command === "examine") &&
+    !has((kb) => (kb.flags & KEYF_MOD_MASK) === 0)
+  ) {
+    keybindInsert("e", 0, "examine", true);
+    saveBindings();
+  }
+  saveConfig(REPAIRS_STORAGE_KEY, 1);
 }
 
 function loadCharBindingsForName(charName: string): void {
@@ -340,6 +391,7 @@ function loadCharBindingsForName(charName: string): void {
   charBindings = [];
   if (!data || !Array.isArray(data)) return;
   for (const entry of data) {
+    if (!isSavedBinding(entry)) continue;
     keybindInsert(entry.keysym, parseFlags(entry.flags), entry.command, false);
   }
 }
@@ -983,8 +1035,10 @@ export function saveBindingScopes(
     keybindRemove(kb);
     const newKb: KeyBind = { ...kb, global: newGlobal };
     if (newGlobal) {
+      globalBindings = withoutSame(globalBindings, kb.keysym, kb.flags);
       globalBindings.push(newKb);
     } else {
+      charBindings = withoutSame(charBindings, kb.keysym, kb.flags);
       charBindings.push(newKb);
     }
   }

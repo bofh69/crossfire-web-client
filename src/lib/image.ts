@@ -277,17 +277,18 @@ export function getMapImageSize(face: number): { w: number; h: number } {
 
 /**
  * Return the size of a face in tiles ({w, h}).  Divides the stored pixel
- * dimensions by {@link TILE_SIZE} and rounds, so a 160×96 px face becomes
- * 5×3 tiles.  Always returns at least 1×1.
+ * dimensions by the current faceset's tile size and rounds, so with 32 px
+ * tiles a 160×96 px face becomes 5×3 tiles.  Always returns at least 1×1.
  *
  * Pass this to {@link setGetMapImageSize} so that mapdata correctly tracks
  * multi-tile (bigface) objects.
  */
 export function getFaceTileSize(face: number): { w: number; h: number } {
   const { w, h } = getMapImageSize(face);
+  const tile = getCurrentFacesetTileSize();
   return {
-    w: Math.max(1, Math.round(w / TILE_SIZE)),
-    h: Math.max(1, Math.round(h / TILE_SIZE)),
+    w: Math.max(1, Math.round(w / tile)),
+    h: Math.max(1, Math.round(h / tile)),
   };
 }
 
@@ -663,10 +664,8 @@ function applyFacePngBytes(pnum: number, pngBytes: Uint8Array): void {
   if (oldUrl) {
     URL.revokeObjectURL(oldUrl);
   }
-  const oldBitmap = faceBitmaps.get(pnum);
-  if (oldBitmap) {
-    oldBitmap.close();
-  }
+  // Keep drawing the old bitmap until the new one is decoded; the decode
+  // closes it then.  Closing it now would make drawing it throw.
 
   // Copy into a plain ArrayBuffer to satisfy Blob's type constraints.
   const buffer = new ArrayBuffer(pngBytes.byteLength);

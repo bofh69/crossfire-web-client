@@ -33,6 +33,11 @@ export interface ReplayEntry {
   markerText: string | null;
   payload: Uint8Array | null;
   preview: string;
+  /**
+   * Log lines that are not replayed (KEY, UI) and came just before this
+   * entry, kept so that a downloaded log still contains them.
+   */
+  precedingLines?: string[];
 }
 
 /**
@@ -53,6 +58,8 @@ export interface ReplayParseResult {
   marks: ReplayMark[];
   /** First config snapshot found in the log, or null if none was recorded. */
   configSnapshot: ConfigBackupV1 | null;
+  /** Lines that are not replayed (KEY, UI) after the last entry. */
+  trailingLines: string[];
 }
 
 function parseCompactReplayLine(
@@ -103,7 +110,9 @@ function parseConvertedReplayLine(
   if (!line.trim()) {
     return null;
   }
-  const match = /^(\d+)\s+(TX|RX|MARK|KEY|UI)(?:\s(.*))?$/.exec(line);
+  // "s": let "." match U+2028 and U+2029, which JSON.stringify leaves
+  // unescaped in KEY and UI lines.
+  const match = /^(\d+)\s+(TX|RX|MARK|KEY|UI)(?:\s(.*))?$/s.exec(line);
   if (!match) {
     throw new Error(`Line ${lineNumber}: unsupported replay format`);
   }
@@ -295,7 +304,7 @@ function tryExtractConfigSnapshot(
       jsonText = parts.slice(2).join("\t");
     } else {
       // Converted format: timestamp UI {cstring-encoded-json}
-      const match = /^\d+\s+UI\s+(.*)$/.exec(line);
+      const match = /^\d+\s+UI\s+(.*)$/s.exec(line);
       if (!match) return null;
       const bytes = parseCString(match[1]!, lineNumber);
       jsonText = textDecoder.decode(bytes);
@@ -318,6 +327,7 @@ export function parseReplayLogFile(text: string): ReplayParseResult {
   const entries: ReplayEntry[] = [];
   const marks: ReplayMark[] = [];
   let configSnapshot: ConfigBackupV1 | null = null;
+  let pendingLines: string[] = [];
   const lines = text.split(/\r?\n/);
 
   for (let index = 0; index < lines.length; index++) {
@@ -333,7 +343,14 @@ export function parseReplayLogFile(text: string): ReplayParseResult {
       if (configSnapshot === null) {
         configSnapshot = tryExtractConfigSnapshot(line, index + 1);
       }
+      if (line.trim() !== "") {
+        pendingLines.push(line);
+      }
       continue;
+    }
+    if (pendingLines.length > 0) {
+      entry.precedingLines = pendingLines;
+      pendingLines = [];
     }
     entries.push(entry);
     if (entry.type === "MARK" && entry.markerText !== null) {
@@ -346,7 +363,7 @@ export function parseReplayLogFile(text: string): ReplayParseResult {
     }
   }
 
-  return { entries, marks, configSnapshot };
+  return { entries, marks, configSnapshot, trailingLines: pendingLines };
 }
 
 /**

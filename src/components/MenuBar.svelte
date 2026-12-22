@@ -127,6 +127,11 @@
     }
   }
 
+  /** Returns true while the next key press is captured to (un)bind it. */
+  export function isCapturingKey(): boolean {
+    return keyboardMenu?.isCapturingKey() ?? false;
+  }
+
   /** Returns true while any key-capture, confirm, or about dialog is showing. */
   export function isDialogActive(): boolean {
     return (
@@ -157,10 +162,12 @@
     return false;
   }
 
+  /** Whether one of the menu-bar dropdowns is open. */
   export function hasOpenMenu(): boolean {
     return activeMenu !== null;
   }
 
+  /** Close the open menu-bar dropdown, if any. */
   export function closeOpenMenu(): void {
     closeMenu();
   }

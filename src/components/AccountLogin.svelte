@@ -4,6 +4,7 @@
    * log in to an existing account or create a new one.
    */
   import {
+    checkLoginFieldLengths,
     clientIsConnected,
     sendAccountLogin,
     sendAccountNew,
@@ -49,6 +50,11 @@
       onError("Please enter both an account name and password.");
       return;
     }
+    const tooLong = checkLoginFieldLengths(accountName.trim(), accountPassword);
+    if (tooLong) {
+      onError(tooLong);
+      return;
+    }
     if (!checkConnected()) return;
     // Cache the password so it can be included in a future createplayer packet.
     setAccountPassword(accountPassword);
@@ -64,6 +70,11 @@
     }
     if (accountPassword !== accountPasswordConfirm) {
       onError("Passwords do not match.");
+      return;
+    }
+    const tooLong = checkLoginFieldLengths(accountName.trim(), accountPassword);
+    if (tooLong) {
+      onError(tooLong);
       return;
     }
     if (!checkConnected()) return;

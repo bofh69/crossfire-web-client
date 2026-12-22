@@ -12,6 +12,7 @@ import type { StickAxes, GamepadProfile } from "./gamepad_defaults";
 
 // ── Types ───────────────────────────────────────────────────────────────────
 
+/** Which stick axis configuration sets up. */
 export type AxisConfigTarget = "walk" | "fire";
 
 /**
@@ -78,10 +79,12 @@ const buttonConfig: ButtonConfigState = {
 
 // ── Axis configuration public API ───────────────────────────────────────────
 
+/** Whether axis configuration is in progress. */
 export function isAxisConfigActive(): boolean {
   return axisConfig.active;
 }
 
+/** Whether a gamepad button is being captured for a binding. */
 export function isButtonConfigActive(): boolean {
   return buttonConfig.active;
 }

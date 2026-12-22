@@ -41,6 +41,7 @@ import { LOG } from "./misc";
 // Fog-of-war snapshot: save
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** Save the remembered map cells under `key`, so they can be restored when the player comes back. */
 export function mapdata_save_fog(key: string): void {
   if (!key) {
     return;

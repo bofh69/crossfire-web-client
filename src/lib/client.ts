@@ -7,12 +7,13 @@
 import { VERSION_CS, VERSION_SC, LogLevel } from "./protocol";
 import { CrossfireSocket, SockList } from "./newsocket";
 import { dispatchPacket, clearNotifications } from "./commands";
-import { notifyMapsizeSent } from "./cmd_map";
+import { notifyMapsizeSent, resetMapCommandState } from "./cmd_map";
 import { gameEvents } from "./events";
 import { wantConfig, useConfig } from "./init";
 import { setSocket as setPlayerSocket } from "./player";
 import { setCSocket as setItemSocket } from "./item";
 import { LOG } from "./misc";
+import { REDACTED_PASSWORD } from "./constants";
 import { loadConfig, saveConfig } from "./storage";
 
 let csocket: CrossfireSocket | null = null;
@@ -237,10 +238,12 @@ export function sendAddMe(): void {
  * Request a specific map size from the server.
  */
 export function clientMapsize(width: number, height: number): boolean {
-  if (!notifyMapsizeSent(width, height)) {
+  // Arm the newmap guard only for a request that is really sent; otherwise
+  // it would swallow the server's next real newmap.
+  if (!csocket || !notifyMapsizeSent(width, height)) {
     return false;
   }
-  csocket?.sendString(`setup mapsize ${width}x${height}`);
+  csocket.sendString(`setup mapsize ${width}x${height}`);
   return true;
 }
 
@@ -255,6 +258,10 @@ export function clientNegotiate(): void {
   if (!csocket) {
     return;
   }
+
+  // Mapsize requests still in flight on an earlier connection will never
+  // get their newmap on this one.
+  resetMapCommandState();
 
   sendVersion();
 
@@ -286,6 +293,23 @@ export function clientNegotiate(): void {
 }
 
 // ── Account-based login commands (loginmethod >= 1) ─────────────────────────
+
+/** Longest name or password, in UTF-8 bytes, that a login packet can hold. */
+export const MAX_LOGIN_FIELD_BYTES = 255;
+
+/**
+ * Check names and passwords before they go into a login packet, where each
+ * has a one-byte length.
+ *
+ * @returns An error message for the user, or "" if all values fit.
+ */
+export function checkLoginFieldLengths(...values: string[]): string {
+  return values.some(
+    (v) => textEncoder.encode(v).length > MAX_LOGIN_FIELD_BYTES,
+  )
+    ? `Names and passwords can be at most ${MAX_LOGIN_FIELD_BYTES} bytes long.`
+    : "";
+}
 
 function addLengthPrefixedString(sl: SockList, value: string): void {
   const valueBytes = textEncoder.encode(value);
@@ -320,7 +344,10 @@ export function sendAccountLogin(name: string, password: string): void {
   if (!csocket) return;
   _accountName = name;
   _accountPassword = password;
-  csocket.send(buildAccountAuthPacket("accountlogin", name, password));
+  csocket.send(
+    buildAccountAuthPacket("accountlogin", name, password),
+    buildAccountAuthPacket("accountlogin", name, REDACTED_PASSWORD),
+  );
 }
 
 /**
@@ -331,7 +358,13 @@ export function sendAccountLogin(name: string, password: string): void {
  */
 export function sendAccountNew(name: string, password: string): void {
   if (!csocket) return;
-  csocket.send(buildAccountAuthPacket("accountnew", name, password));
+  // A successful accountnew logs in, so reconnect must use this account.
+  _accountName = name;
+  _accountPassword = password;
+  csocket.send(
+    buildAccountAuthPacket("accountnew", name, password),
+    buildAccountAuthPacket("accountnew", name, REDACTED_PASSWORD),
+  );
 }
 
 /**
@@ -361,12 +394,15 @@ export function sendAccountAddPlayer(
   charPassword: string,
 ): void {
   if (!csocket) return;
-  const sl = new SockList();
-  sl.addString("accountaddplayer ");
-  sl.addChar(force);
-  addLengthPrefixedString(sl, charName);
-  addLengthPrefixedString(sl, charPassword);
-  csocket.send(sl);
+  const build = (password: string): SockList => {
+    const sl = new SockList();
+    sl.addString("accountaddplayer ");
+    sl.addChar(force);
+    addLengthPrefixedString(sl, charName);
+    addLengthPrefixedString(sl, password);
+    return sl;
+  };
+  csocket.send(build(charPassword), build(REDACTED_PASSWORD));
 }
 
 // ── Account password cache ───────────────────────────────────────────────────
@@ -386,7 +422,7 @@ export function getAccountPassword(): string {
 
 // ── Session login details (for reconnecting) ─────────────────────────────────
 
-/** Account name of the most recent `accountlogin`. */
+/** Account name of the most recent `accountlogin` or `accountnew`. */
 let _accountName = "";
 /** Character of the most recent `accountplay` or `createplayer`. */
 let _characterName = "";
@@ -460,45 +496,47 @@ export function sendCreatePlayer(
   if (!csocket) return;
   _characterName = charName;
 
-  const sl = new SockList();
-  const enc = textEncoder;
+  const build = (password: string): SockList => {
+    const sl = new SockList();
+    const enc = textEncoder;
 
-  sl.addString("createplayer ");
+    sl.addString("createplayer ");
 
-  const nameBytes = enc.encode(charName);
-  sl.addChar(nameBytes.length);
-  sl.addString(charName);
+    const nameBytes = enc.encode(charName);
+    sl.addChar(nameBytes.length);
+    sl.addString(charName);
 
-  const pwBytes = enc.encode(accountPassword);
-  sl.addChar(pwBytes.length);
-  sl.addString(accountPassword);
+    const pwBytes = enc.encode(password);
+    sl.addChar(pwBytes.length);
+    sl.addString(password);
 
-  // loginmethod 2: append race, choices, class, and stat allocations.
-  if (raceArch && classArch) {
-    const addAttr = (str: string): void => {
-      const bytes = enc.encode(str);
-      // The length byte is strlen + 1 (one extra for the null terminator
-      // that follows the string bytes).
-      sl.addChar(bytes.length + 1);
-      sl.addString(str);
-      sl.addChar(0); // null terminator
-    };
+    // loginmethod 2: append race, choices, class, and stat allocations.
+    if (raceArch && classArch) {
+      const addAttr = (str: string): void => {
+        const bytes = enc.encode(str);
+        // The length byte is strlen + 1 (one extra for the null terminator
+        // that follows the string bytes).
+        sl.addChar(bytes.length + 1);
+        sl.addString(str);
+        sl.addChar(0); // null terminator
+      };
 
-    addAttr(`race ${raceArch}`);
-    for (const c of raceChoices ?? []) {
-      addAttr(`choice ${c.choiceName} ${c.valueArch}`);
+      addAttr(`race ${raceArch}`);
+      for (const c of raceChoices ?? []) {
+        addAttr(`choice ${c.choiceName} ${c.valueArch}`);
+      }
+      addAttr(`class ${classArch}`);
+      for (const c of classChoices ?? []) {
+        addAttr(`choice ${c.choiceName} ${c.valueArch}`);
+      }
+      if (startingMapArch) {
+        addAttr(`starting_map ${startingMapArch}`);
+      }
+      for (const s of statAlloc ?? []) {
+        addAttr(`${s.statName} ${s.value}`);
+      }
     }
-    addAttr(`class ${classArch}`);
-    for (const c of classChoices ?? []) {
-      addAttr(`choice ${c.choiceName} ${c.valueArch}`);
-    }
-    if (startingMapArch) {
-      addAttr(`starting_map ${startingMapArch}`);
-    }
-    for (const s of statAlloc ?? []) {
-      addAttr(`${s.statName} ${s.value}`);
-    }
-  }
-
-  csocket.send(sl);
+    return sl;
+  };
+  csocket.send(build(accountPassword), build(REDACTED_PASSWORD));
 }

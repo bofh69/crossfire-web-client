@@ -64,6 +64,7 @@
     return gameEvents.on("openGamepadBind", startGamepadButtonBind);
   });
 
+  /** Whether one of the gamepad menu's dialogs is shown. */
   export function isDialogActive(): boolean {
     return dialogMode !== "idle";
   }

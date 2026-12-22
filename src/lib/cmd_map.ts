@@ -27,6 +27,7 @@ import {
 } from "./mapdata.js";
 import { mapdata_apply_magicmap } from "./mapdata_magicmap.js";
 import { mapdata_restore_fog, mapdata_save_fog } from "./mapdata_fog.js";
+import { setSpellmonLevel } from "./cmd_items.js";
 import { animations } from "./item.js";
 import { addSmooth, setCurrentFaceset } from "./image.js";
 import { useConfig, getCpl } from "./init.js";
@@ -249,6 +250,7 @@ function extractMapPath(message: string): string {
   return match ? match[1]! : "";
 }
 
+/** Handle the server's `setup` reply: record the options it accepted. */
 export function SetupCmd(data: string): void {
   const parts = data.split(" ");
   for (let i = 0; i < parts.length - 1; i += 2) {
@@ -269,6 +271,7 @@ export function SetupCmd(data: string): void {
         useConfig.mapWidth = w;
         useConfig.mapHeight = h;
         mapdata_set_size(w, h);
+        gameEvents.emit("mapsizeAnswered");
       }
     } else if (key === "beat" && value !== "FALSE" && value !== "0") {
       // Server confirmed heartbeat support: the client must send a command
@@ -280,6 +283,8 @@ export function SetupCmd(data: string): void {
       if (!isNaN(method)) {
         gameEvents.emit("loginMethodConfirmed", method);
       }
+    } else if (key === "spellmon") {
+      setSpellmonLevel(value);
     } else if (key === "faceset" && value !== "FALSE") {
       const faceset = parseInt(value, 10);
       if (!isNaN(faceset)) {
@@ -290,6 +295,7 @@ export function SetupCmd(data: string): void {
   }
 }
 
+/** Handle `newmap`: the player changed maps, so clear the map unless the newmap only answers our own mapsize request. */
 export function NewmapCmd(): void {
   if (pendingMapsizeSuppressions > 0) {
     pendingMapsizeSuppressions--;
@@ -311,6 +317,7 @@ export function NewmapCmd(): void {
   }
 }
 
+/** Handle `map2`: update map cells, layers, darkness and labels, and scroll the view. */
 export function Map2Cmd(data: DataView, len: number): void {
   const t0 = performance.now();
   let tileCount = 0;
@@ -412,6 +419,7 @@ export function Map2Cmd(data: DataView, len: number): void {
   gameEvents.emit("mapUpdate");
 }
 
+/** Handle `map_scroll`: scroll the map by the given x and y. */
 export function mapScrollCmd(data: string): void {
   const parts = data.trim().split(" ");
   if (parts.length >= 2) {
@@ -420,6 +428,7 @@ export function mapScrollCmd(data: string): void {
   }
 }
 
+/** Handle `magicmap`: store the magic map and fill unseen cells with it. */
 export function MagicMapCmd(data: DataView, len: number): void {
   // The magicmap packet is MIXED format: ASCII header + binary data.
   // Header: "%d %d %d %d " (mmapx mmapy pmapx pmapy), then raw bytes.
@@ -504,6 +513,7 @@ export function MagicMapCmd(data: DataView, len: number): void {
   gameEvents.emit("magicMap");
 }
 
+/** Handle `anim`: define an animation as its list of faces. */
 export function AnimCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const animId = reader.readUint16();
@@ -523,6 +533,7 @@ export function AnimCmd(data: DataView, len: number): void {
   animations[animId] = anim;
 }
 
+/** Handle `smooth`: record the smoothing face of a face. */
 export function SmoothCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   const face = reader.readUint16();

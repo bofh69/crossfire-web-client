@@ -210,11 +210,20 @@ function buildDefaultPlayerStats(): Stats {
 }
 
 /**
+ * Reset the stats of the current character, keeping the per-connection skill
+ * names and exp table.  The server only sends stats that are not zero for a
+ * new character, so old values would otherwise remain.
+ */
+export function resetPlayerStats(): void {
+  Object.assign(playerStats, buildDefaultPlayerStats());
+}
+
+/**
  * Reset all stats-module state so a fresh session or replay can start from a
  * deterministic baseline.
  */
 export function resetStatsState(): void {
-  Object.assign(playerStats, buildDefaultPlayerStats());
+  resetPlayerStats();
   skillNames.fill("");
   skillDescriptions.fill("");
   expTable.length = 0;
@@ -235,6 +244,7 @@ export function expBarPercent(exp: bigint, level: number): number {
   return Math.max(0, Math.min(100, ratio * 100));
 }
 
+/** Handle `stats`: update the player's statistics. */
 export function StatsCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   while (reader.remaining > 0) {

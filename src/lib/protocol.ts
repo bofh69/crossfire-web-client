@@ -117,6 +117,7 @@ export const F_LOCKED = 0x8000;
 // ──────────────────────────────────────────────────────────────────────────────
 // Apply types
 // ──────────────────────────────────────────────────────────────────────────────
+/** How an item is applied: readied, wielded, worn and so on. */
 export enum ApplyType {
   None = 0,
   Readied = 1,
@@ -411,6 +412,7 @@ export const MAP2_TYPE_LABEL = 0x2;
 export const MAP2_LAYER_START = 0x10;
 export const MAP2_ADD_LENGTH = 0b11100000;
 
+/** The kind of a map label (map2 MAP2_TYPE_LABEL). */
 export enum Map2Label {
   Player = 1,
   PlayerParty = 2,
@@ -523,6 +525,7 @@ export const CFG_DM_OPENGL = 2;
 // Enums
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** What the player's range attack uses. */
 export enum RangeType {
   None = 0,
   Bow = 1,
@@ -535,6 +538,7 @@ export enum RangeType {
   Size = 8,
 }
 
+/** What keyboard input is used for. */
 export enum InputState {
   Playing = 0,
   ReplyOne = 1,
@@ -544,6 +548,7 @@ export enum InputState {
   MetaserverSelect = 5,
 }
 
+/** Importance of a log message. */
 export enum LogLevel {
   Debug = 0,
   Info = 1,
@@ -552,12 +557,14 @@ export enum LogLevel {
   Critical = 4,
 }
 
+/** Whether a map cell was never seen, is visible, or is remembered in fog. */
 export enum MapCellState {
   Empty = 0,
   Visible = 1,
   Fog = 2,
 }
 
+/** Category of a client command, for `help`. */
 export enum CommCat {
   Misc = 0,
   Info = 2,
@@ -570,6 +577,7 @@ export enum CommCat {
 // Interfaces and types
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** The player's statistics, from `stats`. */
 export interface Stats {
   Str: number;
   Dex: number;
@@ -629,6 +637,7 @@ export interface Stats {
   appliedPow: number;
 }
 
+/** A spell the player knows, from `addspell`. */
 export interface Spell {
   name: string;
   message: string;
@@ -657,6 +666,7 @@ export const SPELL_USAGE_OPTIONAL_TEXT = 2;
 /** Spell usage: the spell needs a text argument. */
 export const SPELL_USAGE_TEXT = 3;
 
+/** An item, or the player or ground root; items are linked lists inside their `env`. */
 export interface Item {
   tag: number;
   nrof: number;
@@ -690,6 +700,7 @@ export interface Item {
   prev: Item | null;
 }
 
+/** The head of a face on one layer of a map cell. */
 export interface MapCellLayer {
   face: number;
   sizeX: number;
@@ -700,17 +711,20 @@ export interface MapCellLayer {
   animationPhase: number;
 }
 
+/** A part of a big face that covers this cell; sizeX and sizeY point to its head. */
 export interface MapCellTailLayer {
   face: number;
   sizeX: number;
   sizeY: number;
 }
 
+/** A label shown on a map cell, such as a player name. */
 export interface MapLabel {
   subtype: number;
   label: string;
 }
 
+/** One cell of the virtual map. */
 export interface MapCell {
   heads: MapCellLayer[];
   tails: MapCellTailLayer[];
@@ -722,6 +736,7 @@ export interface MapCell {
   state: MapCellState;
 }
 
+/** An animation from `anim`: its faces and playback state. */
 export interface Animation {
   flags: number;
   numAnimations: number;
@@ -731,11 +746,13 @@ export interface Animation {
   faces: number[];
 }
 
+/** A position in the virtual map. */
 export interface PlayerPosition {
   x: number;
   y: number;
 }
 
+/** The state of the connection to the server. */
 export interface ClientSocket {
   ws: WebSocket | null;
   csVersion: number;
@@ -747,6 +764,7 @@ export interface ClientSocket {
   dir: number[];
 }
 
+/** The state of the player and the client's input. */
 export interface Player {
   ob: Item | null;
   below: Item | null;
@@ -779,6 +797,7 @@ export interface Player {
   name: string;
 }
 
+/** An image set the server offers. */
 export interface FaceSet {
   setnum: number;
   fallback: number;
@@ -789,6 +808,7 @@ export interface FaceSet {
   comment: string;
 }
 
+/** The server's image sets and the image cache statistics. */
 export interface FaceInformation {
   faceset: number;
   wantFaceset: string;
@@ -801,12 +821,14 @@ export interface FaceInformation {
   facesets: FaceSet[];
 }
 
+/** An image in the image cache. */
 export interface CacheEntry {
   filename: string;
   checksum: number;
   imageData: Blob | null;
 }
 
+/** A client command typed in the command line. */
 export interface ConsoleCommand {
   name: string;
   category: CommCat;

@@ -22,6 +22,7 @@ export type UiNavAction =
   | "prev-component"
   | "prev";
 
+/** The UI navigation actions that move the focus. */
 export type UiNavDirectionalAction = Extract<
   UiNavAction,
   | "move-down"

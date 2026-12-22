@@ -60,6 +60,7 @@
     /** Hide the query without replying. */
     clear(): void {
       this.prompt = "";
+      this.hidden = false;
       this.singleChar = false;
       this.yesNo = false;
       this.input = "";
@@ -67,7 +68,7 @@
 
     /** Send `answer` to the server and hide the query. */
     reply(answer: string): void {
-      sendReply(answer);
+      sendReply(answer, this.hidden);
       this.clear();
     }
 
@@ -109,8 +110,9 @@
 
   function handleSubmit(e: SubmitEvent): void {
     e.preventDefault();
-    const answer = query.input.trim();
-    if (answer !== "") reply(answer);
+    // A password is sent exactly as typed.  An empty reply is valid too
+    // (e.g. Enter to accept a default), as in the other clients.
+    reply(query.hidden ? query.input : query.input.trim());
   }
 
   function handleKeydown(e: KeyboardEvent): void {

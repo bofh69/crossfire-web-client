@@ -5,7 +5,7 @@
    * server says the character is linked to another account.
    */
   import { onMount } from "svelte";
-  import { sendAccountAddPlayer } from "../lib/client";
+  import { checkLoginFieldLengths, sendAccountAddPlayer } from "../lib/client";
   import { gameEvents } from "../lib/events";
 
   interface Props {
@@ -34,6 +34,11 @@
     const trimmed = name.trim();
     if (!trimmed || !password) {
       onError("Please enter both a character name and password.");
+      return;
+    }
+    const tooLong = checkLoginFieldLengths(trimmed, password);
+    if (tooLong) {
+      onError(tooLong);
       return;
     }
     canForce = false;

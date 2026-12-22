@@ -174,16 +174,26 @@
   $effect(() => {
     if (containerW <= 0 || containerH <= 0) return;
     const { cssTileSize } = tileGeometry();
-    const desiredW = Math.ceil(containerW / cssTileSize);
-    const desiredH = Math.ceil(containerH / cssTileSize);
-    if (desiredW === lastRequestedW && desiredH === lastRequestedH) return;
-    wantConfig.mapWidth = desiredW;
-    wantConfig.mapHeight = desiredH;
-    if (clientMapsize(desiredW, desiredH)) {
-      lastRequestedW = desiredW;
-      lastRequestedH = desiredH;
-    }
+    wantConfig.mapWidth = Math.ceil(containerW / cssTileSize);
+    wantConfig.mapHeight = Math.ceil(containerH / cssTileSize);
+    requestWantedMapsize();
   });
+
+  /**
+   * Ask the server for the map size in wantConfig unless it was the last one
+   * requested.  A request is refused while another one is pending, so this
+   * is also called when the server answers, to send the latest size.
+   */
+  function requestWantedMapsize(): void {
+    const w = wantConfig.mapWidth;
+    const h = wantConfig.mapHeight;
+    if (w <= 0 || h <= 0) return;
+    if (w === lastRequestedW && h === lastRequestedH) return;
+    if (clientMapsize(w, h)) {
+      lastRequestedW = w;
+      lastRequestedH = h;
+    }
+  }
 
   /** Whether a requestAnimationFrame callback is already pending. */
   let rafPending = false;
@@ -256,6 +266,7 @@
     const cleanups = [
       gameEvents.on("mapUpdate", () => scheduleRedraw()),
       gameEvents.on("newMap", () => scheduleRedraw()),
+      gameEvents.on("mapsizeAnswered", requestWantedMapsize),
       gameEvents.on("faceReady", () => scheduleRedraw()),
       gameEvents.on("mapAnimated", () => {
         if (tickSkipsRemaining > 0) {

@@ -25,7 +25,12 @@
 
   function registerWebCrossfireHandler() {
     try {
-      navigator.registerProtocolHandler("web+crossfire", "/?server=%s");
+      // Use this page's path, so a client served below the site root
+      // (such as /next/) gets the links.
+      navigator.registerProtocolHandler(
+        "web+crossfire",
+        `${window.location.pathname}?server=%s`,
+      );
     } catch (e) {
       console.warn("registerProtocolHandler failed:", e);
     }

@@ -185,6 +185,7 @@ export function mapdata_debug_tile(ax: number, ay: number): string[] {
   return lines;
 }
 
+/** Describe the player's position in the virtual map, for `debug pos`. */
 export function mapdata_debug_player_pos(): string[] {
   const lines: string[] = [];
   lines.push(`Player virtual-map position:`);

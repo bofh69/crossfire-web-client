@@ -208,13 +208,22 @@
     }
   }
 
-  /** Return to the "Enter" screen after the server closes the connection. */
-  function handleConnectionLost() {
-    if (!connected) return;
+  /**
+   * Forget the state of the connection that ended, including a query
+   * prompt, which would otherwise come back on the next connection.
+   */
+  function resetConnectionState() {
     connected = false;
     connecting = false;
     step = null;
     addMeSuccessReceived = false;
+    query.clear();
+  }
+
+  /** Return to the "Enter" screen after the server closes the connection. */
+  function handleConnectionLost() {
+    if (!connected) return;
+    resetConnectionState();
     statusMessage = "";
     errorMessage = autoLogin
       ? "Lost the connection to the server. Press Reconnect to try again."
@@ -250,10 +259,7 @@
   function closeConnection() {
     setAccountPassword("");
     clientDisconnect();
-    connected = false;
-    connecting = false;
-    step = null;
-    addMeSuccessReceived = false;
+    resetConnectionState();
   }
 
   /**
@@ -408,6 +414,10 @@
 <div class="login-container">
   <h1>⚔ Welcome to Crossfire ⚔</h1>
   <h2>The Multiplayer Adventure Game</h2>
+  {#if urlParamServer !== ""}
+    <!-- The address field is hidden, so show where the password will go. -->
+    <p class="server-note">Server: <code>{urlParamServer}</code></p>
+  {/if}
   {#if !connected}
     <div class="login-form">
       {#if !hideAddressInput}
@@ -550,6 +560,12 @@
     font-size: 1rem;
     margin-top: 0rem;
     margin-bottom: 1rem;
+  }
+
+  .server-note {
+    font-size: 0.85rem;
+    margin: -0.5rem 0 1rem;
+    overflow-wrap: anywhere;
   }
 
   .game-info {

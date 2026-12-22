@@ -9,6 +9,7 @@ const DB_NAME = "crossfire_cache";
 const CONFIG_BACKUP_MAGIC = "crossfire-web-client-config-backup";
 const CONFIG_BACKUP_VERSION = 1;
 
+/** A backup of all settings, as saved to and restored from a file. */
 export interface ConfigBackupV1 {
   magic: typeof CONFIG_BACKUP_MAGIC;
   version: typeof CONFIG_BACKUP_VERSION;
@@ -61,7 +62,15 @@ let memoryStore: MemoryConfigStore | null = null;
 let migratedStore: ConfigStore | null = null;
 
 function configStore(): ConfigStore {
-  const store = memoryStore ?? localStorage;
+  let store: ConfigStore;
+  try {
+    store = memoryStore ?? localStorage;
+  } catch {
+    // Reading localStorage throws when the browser blocks site data.  Keep
+    // the settings for this visit only instead of failing to start.
+    memoryStore = new MemoryConfigStore();
+    store = memoryStore;
+  }
   if (store !== migratedStore) {
     migratedStore = store;
     migrateConfigKeys(store);
@@ -188,6 +197,7 @@ export function loadConfig<T>(key: string, defaultValue: T): T {
   }
 }
 
+/** Make a backup of all settings. */
 export function exportConfigBackup(): ConfigBackupV1 {
   const values: Record<string, unknown> = {};
   for (const fullKey of prefixedStorageKeys()) {
@@ -207,23 +217,39 @@ export function exportConfigBackup(): ConfigBackupV1 {
   };
 }
 
+/** Replace all settings with a backup.  The old settings are kept if it cannot be written. */
 export function importConfigBackup(rawData: unknown): void {
   if (!isConfigBackupV1(rawData)) {
     throw new Error("Invalid configuration backup file.");
   }
 
   const store = configStore();
-  for (const key of prefixedStorageKeys()) {
-    store.removeItem(key);
+  // Keep the current settings so they can be put back if the backup cannot
+  // be written, e.g. when the storage quota is exceeded.
+  const old = new Map<string, string>();
+  for (const key of prefixedStorageKeys(store)) {
+    const raw = store.getItem(key);
+    if (raw !== null) old.set(key, raw);
   }
+  const removeAll = (): void => {
+    for (const key of prefixedStorageKeys(store)) store.removeItem(key);
+  };
 
-  for (const [key, value] of Object.entries(rawData.values)) {
-    store.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+  removeAll();
+  try {
+    for (const [key, value] of Object.entries(rawData.values)) {
+      store.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+    }
+  } catch (e) {
+    removeAll();
+    for (const [key, raw] of old) store.setItem(key, raw);
+    throw e;
   }
   // Backups from older versions use the old key names.
   migrateConfigKeys(store);
 }
 
+/** Whether `data` looks like a settings backup this version can restore. */
 export function isConfigBackupV1(data: unknown): data is ConfigBackupV1 {
   if (!data || typeof data !== "object") return false;
   const obj = data as Record<string, unknown>;

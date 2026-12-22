@@ -287,7 +287,10 @@ function normaliseMappings(
 ): ButtonMapping[] {
   const seen = new Set<ButtonId>();
   const result: ButtonMapping[] = [];
+  // Saved settings may come from an old version or an edited backup.
+  if (!Array.isArray(mappings)) return result;
   for (const m of mappings) {
+    if (!m || typeof m !== "object" || typeof m.command !== "string") continue;
     const button = normaliseButtonId(m.button, gamepadState.standardMapping);
     if (button === null || seen.has(button)) continue;
     seen.add(button);
@@ -368,6 +371,23 @@ function loadControllerConfig<T>(
   return loadConfig<T | null>(keyFor(gamepadState.legacyControllerKey), null);
 }
 
+/** True if `v` has the fields of a {@link StickAxes}. */
+function isStickAxes(v: unknown): v is StickAxes {
+  if (!v || typeof v !== "object") return false;
+  const s = v as Record<string, unknown>;
+  return (
+    typeof s.axisX === "number" &&
+    typeof s.axisY === "number" &&
+    typeof s.invertX === "boolean" &&
+    typeof s.invertY === "boolean"
+  );
+}
+
+/** Return `v` if it is a number, otherwise `fallback`. */
+function numberOr(v: unknown, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
 function loadSavedConfig(): SavedGamepadConfig | null {
   return loadControllerConfig<SavedGamepadConfig>(
     (key) => STORAGE_KEY_PREFIX + key,
@@ -418,12 +438,19 @@ function onGamepadConnected(e: GamepadEvent): void {
   // matching built-in profile.
   const saved = loadSavedConfig();
   const profile = findProfileForGamepad(gp.id, gamepadState.standardMapping);
-  if (saved) {
-    profile.walkStick = saved.walkStick;
-    profile.fireStick = saved.fireStick;
-    profile.walkThreshold = saved.walkThreshold;
-    profile.runThreshold = saved.runThreshold;
-    profile.fireThreshold = saved.fireThreshold;
+  if (saved && typeof saved === "object") {
+    // Keep the profile's value for anything missing or broken.
+    if (isStickAxes(saved.walkStick)) profile.walkStick = saved.walkStick;
+    if (isStickAxes(saved.fireStick)) profile.fireStick = saved.fireStick;
+    profile.walkThreshold = numberOr(
+      saved.walkThreshold,
+      profile.walkThreshold,
+    );
+    profile.runThreshold = numberOr(saved.runThreshold, profile.runThreshold);
+    profile.fireThreshold = numberOr(
+      saved.fireThreshold,
+      profile.fireThreshold,
+    );
     // Global buttons come from the saved config.
     gamepadState.globalButtons = normaliseMappings(saved.buttons, true);
   } else {
@@ -468,7 +495,8 @@ function onGamepadDisconnected(e: GamepadEvent): void {
     gamepadState.hotbarButton = null;
     stopPolling();
 
-    // Clean up any in-progress fire/run.
+    // Clean up any in-progress fire/run and a pending walk.
+    cancelWalkDelay();
     clearFire();
     clearRun();
 
@@ -504,6 +532,7 @@ function pollGamepad(): void {
 
   // ── Axis-configuration mode ─────────────────────────────────────
   if (isAxisConfigActive()) {
+    releaseSticks();
     doHandleAxisConfig(
       gp,
       gamepadState.prevButtons,
@@ -515,6 +544,7 @@ function pollGamepad(): void {
 
   // ── Button-configuration mode ───────────────────────────────────
   if (isButtonConfigActive()) {
+    releaseSticks();
     doHandleButtonConfig(gp, gamepadState.prevButtons);
     return;
   }
@@ -527,6 +557,7 @@ function pollGamepad(): void {
       gamepadState.activeProfile,
     )
   ) {
+    releaseSticks();
     return;
   }
 
@@ -545,6 +576,7 @@ function processSticks(gp: Gamepad): void {
   // While the hotbar radial-select is active, walk-stick movement is used
   // to highlight slots rather than move the player.
   if (isHotbarGamepadMode()) {
+    releaseSticks();
     const ws = gamepadState.activeProfile.walkStick;
     const wxRaw = gp.axes[ws.axisX] ?? 0;
     const wyRaw = gp.axes[ws.axisY] ?? 0;
@@ -690,6 +722,26 @@ function processSticks(gp: Gamepad): void {
   }
 }
 
+/**
+ * Stop the walking, running and firing started by the sticks, for when the
+ * sticks are used for something else (UI navigation, hotbar selection,
+ * configuration).  Keyboard run/fire is left alone.
+ */
+function releaseSticks(): void {
+  cancelWalkDelay();
+  if (gamepadState.prevFiring) {
+    clearFire();
+    gamepadState.prevFiring = false;
+    gamepadState.prevFireDir = 0;
+  }
+  if (gamepadState.prevRunning) {
+    clearRun();
+    gamepadState.runStopSeq = getLastNcomSeqSent();
+    gamepadState.prevRunning = false;
+  }
+  gamepadState.prevWalkDir = 0;
+}
+
 // ── Walk delay helpers ──────────────────────────────────────────────────────
 
 /**
@@ -799,10 +851,12 @@ export function startButtonConfig(onDone: (button: ButtonId) => void): void {
   );
 }
 
+/** Keep the stick setup chosen in axis configuration and save it. */
 export function acceptAxisConfig(): void {
   doAcceptAxisConfig(gamepadState.activeProfile, saveGamepadConfig);
 }
 
+/** The direction (0-8) the stick being tested in axis configuration points in. */
 export function getAxisTestDirection(): number {
   return doGetAxisTestDirection(
     gamepadState.activeGamepadIndex,
@@ -851,10 +905,8 @@ export function setButtonCommand(
   if (existingChar) {
     existingChar.command = command;
   } else {
-    // Also remove from globalButtons if overriding a global binding.
-    gamepadState.globalButtons = gamepadState.globalButtons.filter(
-      (b) => b.button !== button,
-    );
+    // A character mapping overrides a global one in rebuildProfileButtons(),
+    // so keep the global mapping for the other characters.
     gamepadState.charButtons.push({ button, command, global: false });
   }
   rebuildProfileButtons();
@@ -945,6 +997,10 @@ export function saveGamepadButtonScopes(
 
     if (newGlobal && inChar >= 0) {
       const b = gamepadState.charButtons.splice(inChar, 1)[0]!;
+      // Replace a global mapping for the same button that this one shadowed.
+      gamepadState.globalButtons = gamepadState.globalButtons.filter(
+        (g) => g.button !== button,
+      );
       gamepadState.globalButtons.push({ ...b, global: true });
     } else if (!newGlobal && inGlobal >= 0) {
       const b = gamepadState.globalButtons.splice(inGlobal, 1)[0]!;
@@ -989,10 +1045,12 @@ export function getButtonCommand(button: ButtonId): string | null {
 // HP vibration (delegated to gamepad_vibration.ts)
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** Tell the gamepad about a new HP value, so it can vibrate when the player is hurt. */
 export function notifyHpUpdate(hp: number, maxHp: number): void {
   doNotifyHpUpdate(hp, maxHp, gamepadState.activeGamepadIndex);
 }
 
+/** Forget the last HP value, so the next one does not count as damage. */
 export function resetHpTracking(): void {
   doResetHpTracking();
 }

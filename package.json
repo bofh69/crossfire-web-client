@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "build:singlefile": "vite build --config vite.singlefile.config.ts --mode singlefile-main && vite build --config vite.singlefile.config.ts --mode singlefile-replay",
-    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && npm run test:storage && npm run test:gamepad",
+    "check": "svelte-check --tsconfig ./tsconfig.app.json && tsc -p tsconfig.node.json && npm run test:storage && npm run test:gamepad && npm run test:regressions",
     "dev": "vite",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
@@ -16,6 +16,7 @@
     "recording:convert": "node scripts/convert-ws-recording-log.mjs",
     "test:gamepad": "vitest run tests/gamepad-buttons.spec.ts",
     "test:mapdata": "vitest run tests/replay-mapdata/replay-mapdata.spec.ts",
+    "test:regressions": "vitest run tests/review-fixes.spec.ts",
     "test:storage": "vitest run tests/storage-migration.spec.ts"
   },
   "devDependencies": {

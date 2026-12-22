@@ -10,7 +10,9 @@ npm install
 node ws-proxy.js [options]
 ```
 
-By default it maps ws://localhost:13327 to birdsnest.sytes.net:13327.
+By default it maps ws://127.0.0.1:13328 to birdsnest.sytes.net:13327.
+It only accepts connections from this machine; use `--listen-host 0.0.0.0`
+to let other machines connect.
 
 ## Options
 
@@ -18,7 +20,8 @@ By default it maps ws://localhost:13327 to birdsnest.sytes.net:13327.
 | ---------------------- | ---------------------------------------------- | --------------------- |
 | `--host <host>`        | Target TCP host                                | `birdsnest.sytes.net` |
 | `--port <port>`        | Target TCP port                                | `13327`               |
-| `--listen-port <port>` | WebSocket server listen port                   | `13327`               |
+| `--listen-host <host>` | WebSocket server listen address                | `127.0.0.1`           |
+| `--listen-port <port>` | WebSocket server listen port                   | `13328`               |
 | `--log`                | Log frames passing through the proxy           | off                   |
 | `--max-length <n>`     | Maximum characters to display per logged frame | unlimited             |
 | `--help`               | Show help and exit                             |                       |

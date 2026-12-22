@@ -14,8 +14,11 @@ export type PlMposFn = () => { px: number; py: number };
 
 // ── State ───────────────────────────────────────────────────────────────────
 
+/** The move-to destination's x in virtual map coordinates. */
 export let moveToX = 0;
+/** The move-to destination's y in virtual map coordinates. */
 export let moveToY = 0;
+/** Whether move-to attacks what is at the destination. */
 export let moveToAttack = false;
 
 /**
@@ -77,6 +80,21 @@ export function set_move_to(dx: number, dy: number): void {
   // move-to was blocked (e.g. a wall stopped the player).
   moveToLastPos = null;
   moveToStuckTicks = 0;
+}
+
+/**
+ * Move the destination by (`dx`, `dy`), for when the virtual map is shifted
+ * under it, so that it stays on the same map square.
+ */
+export function shift_move_to(dx: number, dy: number): void {
+  if (moveToX === 0 && moveToY === 0) {
+    return;
+  }
+  moveToX += dx;
+  moveToY += dy;
+  if (moveToLastPos !== null) {
+    moveToLastPos = { px: moveToLastPos.px + dx, py: moveToLastPos.py + dy };
+  }
 }
 
 /** Clear the current move-to destination. */

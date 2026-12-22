@@ -17,6 +17,7 @@ export function setPerfLogging(on: boolean): void {
 // Watched-cell tracking — used by `debug watch`
 // ---------------------------------------------------------------------------
 
+/** The absolute map coordinates of the cell `debug watch` follows. */
 export interface WatchedCell {
   ax: number;
   ay: number;

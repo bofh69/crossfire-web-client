@@ -116,3 +116,6 @@ export const TILE_SIZE = 32;
  * The food stat ranges 0–999; 999 is full (no hunger).
  */
 export const MAX_FOOD = 999;
+
+/** Stands in for a password in logs and recordings. */
+export const REDACTED_PASSWORD = "********";

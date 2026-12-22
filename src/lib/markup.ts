@@ -10,7 +10,7 @@
  *   [print]            print font
  *   [i]/[/i]           italic
  *   [ul]/[/ul]         underline
- *   [color=rrggbb]/[/color]  hex colour
+ *   [color=rrggbb]/[/color]  colour: hex with or without "#", or a name
  * This mirrors the C client's add_marked_text_to_pane() logic.
  */
 
@@ -32,6 +32,7 @@ import {
 import { gameEvents } from "./events";
 import { loadConfig, saveConfig } from "./storage";
 
+/** A piece of a message with one style, from parsing its markup. */
 export interface MessageSpan {
   text: string;
   color: string;
@@ -91,14 +92,17 @@ const STRANGE_FONT_RUNE_MAP: Readonly<Record<string, string>> = {
   z: "ᛉ",
 };
 
+/** Default background colour of the message panel. */
 export const INFO_PANEL_BACKGROUND_DEFAULT = "#1a1a1a";
 
+/** A message colour (NDI_*) with its name and default display colour. */
 export interface NdiColorDefinition {
   id: number;
   name: string;
   defaultColor: string;
 }
 
+/** The message colours that can be configured, in menu order. */
 export const NDI_COLOR_DEFINITIONS: NdiColorDefinition[] = [
   { id: NDI_BLACK, name: "Black", defaultColor: "#cccccc" }, // Black on dark bg → light gray
   { id: NDI_WHITE, name: "White", defaultColor: "#ffffff" },
@@ -119,6 +123,7 @@ const DEFAULT_NDI_COLORS: Record<number, string> = Object.fromEntries(
   NDI_COLOR_DEFINITIONS.map((def) => [def.id, def.defaultColor]),
 );
 
+/** Default display colour of each message colour (NDI_*). */
 export const NDI_COLORS: Record<number, string> = { ...DEFAULT_NDI_COLORS };
 
 interface StoredInfoPanelColors {
@@ -200,6 +205,21 @@ function emitInfoPanelColorsChanged(): void {
   gameEvents.emit("infoPanelColorsChanged");
 }
 
+/**
+ * Convert the value of a `[color=…]` tag to a CSS colour.  The server sends
+ * `rrggbb`, `#rrggbb` and colour names such as `blue`.
+ *
+ * @param value The text after `color=`.
+ * @returns A CSS colour, or null when the value is not a colour.
+ */
+export function markupColor(value: string): string | null {
+  const v = value.trim();
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+  if (hex) return `#${hex[1]}`;
+  if (/^[a-z]+$/i.test(v)) return v.toLowerCase();
+  return null;
+}
+
 /** Load the info panel colors from the config store and apply them. */
 export function loadInfoPanelColorsFromStorage(): void {
   if (typeof localStorage === "undefined") {
@@ -241,22 +261,27 @@ export function colorForNdi(ndi: number): string {
   return `var(--ndi-color-${ndi}, ${fallback})`;
 }
 
+/** The default display colour of message colour `ndi`. */
 export function getDefaultNdiColor(ndi: number): string {
   return DEFAULT_NDI_COLORS[ndi] ?? DEFAULT_NDI_FALLBACK;
 }
 
+/** The configured background colour of the message panel. */
 export function getInfoPanelBackgroundColor(): string {
   return configuredInfoPanelBackgroundColor;
 }
 
+/** The configured display colour of message colour `ndi`. */
 export function getConfiguredNdiColor(ndi: number): string {
   return configuredNdiColors[ndi] ?? getDefaultNdiColor(ndi);
 }
 
+/** A copy of the configured display colours, by message colour. */
 export function getConfiguredNdiColors(): Record<number, string> {
   return { ...configuredNdiColors };
 }
 
+/** Set, apply and save the message panel's background and message colours. */
 export function setInfoPanelColors(
   background: string,
   ndiColors: Record<number, string>,
@@ -278,6 +303,7 @@ export function setInfoPanelColors(
   emitInfoPanelColorsChanged();
 }
 
+/** Set, apply and save the default message panel colours. */
 export function resetInfoPanelColorsToDefaults(): void {
   configuredNdiColors = { ...DEFAULT_NDI_COLORS };
   configuredInfoPanelBackgroundColor = INFO_PANEL_BACKGROUND_DEFAULT;
@@ -336,7 +362,11 @@ export function parseMarkup(text: string, baseColor: string): MessageSpan[] {
     current = current.substring(openBracket + 1);
 
     const closeBracket = current.indexOf("]");
-    if (closeBracket < 0) break; // malformed — stop
+    if (closeBracket < 0) {
+      // No closing bracket: not a tag, so keep the "[" as text.
+      current = "[" + current;
+      break;
+    }
 
     const tag = current.substring(0, closeBracket);
     current = current.substring(closeBracket + 1);
@@ -346,7 +376,7 @@ export function parseMarkup(text: string, baseColor: string): MessageSpan[] {
     } else if (tag === "cmd") {
       commandTag = "cmd";
     } else if (tag.startsWith("color=")) {
-      color = "#" + tag.substring(6);
+      color = markupColor(tag.substring(6)) ?? color;
     } else if (tag === "arcane") {
       fontFamily = MARKUP_FONT_ARCANE;
     } else if (tag === "fixed") {
@@ -375,8 +405,10 @@ export function parseMarkup(text: string, baseColor: string): MessageSpan[] {
       italic = false;
     } else if (tag === "/ul") {
       underline = false;
+    } else {
+      // Not a markup tag, e.g. "I need [3] potions": keep it as text.
+      emitSpan(`[${tag}]`);
     }
-    // Ignore other tags.
   }
 
   // Emit any remaining text

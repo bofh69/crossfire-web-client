@@ -68,6 +68,7 @@
     };
   });
 
+  /** Whether one of the Info menu's dialogs is shown, or a hiscore list is being fetched for one. */
   export function isDialogActive(): boolean {
     return (
       showAboutDialog || showHelpDialog || showHiscoreDialog || hiscorePending

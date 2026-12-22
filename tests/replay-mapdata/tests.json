@@ -6,6 +6,12 @@
     "state": "tests/replay-mapdata/states/entered-scorn.state.json"
   },
   {
+    "name": "head updated",
+    "log": "tests/replay-mapdata/logs/big-face-in-scorn.log",
+    "mark": "big face head updated",
+    "state": "tests/replay-mapdata/states/big-face-in-scorn.state.json"
+  },
+  {
     "name": "head no longer visible",
     "log": "tests/replay-mapdata/logs/big-face-in-scorn.log",
     "mark": "big face head cleared",
@@ -42,10 +48,10 @@
     "state": "tests/replay-mapdata/states/after-knight-moves.state.json"
   },
   {
-    "name": "big face head moving to fog",
+    "name": "big face head moving to fog #2",
     "log": "tests/replay-mapdata/logs/zoo.log",
     "mark": "after retributor moves right #2",
-    "state": "tests/replay-mapdata/states//zoo.log-after-retributor-moves-right-2-entry-1654-selected-364-274.state.json"
+    "state": "tests/replay-mapdata/states/zoo.log-after-retributor-moves-right-2-entry-1654-selected-364-274.state.json"
   },
   {
     "name": "big face head remains in fog after out-of-sight clear",
