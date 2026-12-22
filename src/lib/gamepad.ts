@@ -851,10 +851,8 @@ export function setButtonCommand(
   if (existingChar) {
     existingChar.command = command;
   } else {
-    // Also remove from globalButtons if overriding a global binding.
-    gamepadState.globalButtons = gamepadState.globalButtons.filter(
-      (b) => b.button !== button,
-    );
+    // A character mapping overrides a global one in rebuildProfileButtons(),
+    // so keep the global mapping for the other characters.
     gamepadState.charButtons.push({ button, command, global: false });
   }
   rebuildProfileButtons();
@@ -945,6 +943,10 @@ export function saveGamepadButtonScopes(
 
     if (newGlobal && inChar >= 0) {
       const b = gamepadState.charButtons.splice(inChar, 1)[0]!;
+      // Replace a global mapping for the same button that this one shadowed.
+      gamepadState.globalButtons = gamepadState.globalButtons.filter(
+        (g) => g.button !== button,
+      );
       gamepadState.globalButtons.push({ ...b, global: true });
     } else if (!newGlobal && inGlobal >= 0) {
       const b = gamepadState.globalButtons.splice(inGlobal, 1)[0]!;

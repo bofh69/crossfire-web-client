@@ -7,7 +7,7 @@
 import { VERSION_CS, VERSION_SC, LogLevel } from "./protocol";
 import { CrossfireSocket, SockList } from "./newsocket";
 import { dispatchPacket, clearNotifications } from "./commands";
-import { notifyMapsizeSent } from "./cmd_map";
+import { notifyMapsizeSent, resetMapCommandState } from "./cmd_map";
 import { gameEvents } from "./events";
 import { wantConfig, useConfig } from "./init";
 import { setSocket as setPlayerSocket } from "./player";
@@ -237,10 +237,12 @@ export function sendAddMe(): void {
  * Request a specific map size from the server.
  */
 export function clientMapsize(width: number, height: number): boolean {
-  if (!notifyMapsizeSent(width, height)) {
+  // Arm the newmap guard only for a request that is really sent; otherwise
+  // it would swallow the server's next real newmap.
+  if (!csocket || !notifyMapsizeSent(width, height)) {
     return false;
   }
-  csocket?.sendString(`setup mapsize ${width}x${height}`);
+  csocket.sendString(`setup mapsize ${width}x${height}`);
   return true;
 }
 
@@ -255,6 +257,10 @@ export function clientNegotiate(): void {
   if (!csocket) {
     return;
   }
+
+  // Mapsize requests still in flight on an earlier connection will never
+  // get their newmap on this one.
+  resetMapCommandState();
 
   sendVersion();
 
@@ -331,6 +337,9 @@ export function sendAccountLogin(name: string, password: string): void {
  */
 export function sendAccountNew(name: string, password: string): void {
   if (!csocket) return;
+  // A successful accountnew logs in, so reconnect must use this account.
+  _accountName = name;
+  _accountPassword = password;
   csocket.send(buildAccountAuthPacket("accountnew", name, password));
 }
 
@@ -386,7 +395,7 @@ export function getAccountPassword(): string {
 
 // ── Session login details (for reconnecting) ─────────────────────────────────
 
-/** Account name of the most recent `accountlogin`. */
+/** Account name of the most recent `accountlogin` or `accountnew`. */
 let _accountName = "";
 /** Character of the most recent `accountplay` or `createplayer`. */
 let _characterName = "";

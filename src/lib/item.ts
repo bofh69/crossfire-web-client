@@ -941,7 +941,12 @@ export function updateItem(
   type: number,
 ): void {
   if (player.tag === tag) {
-    player.dName = name;
+    // upditem only carries a name when UPD_NAME is set; keep the old one
+    // otherwise.  The name buffer is "singular\0plural".
+    if (name.length > 0) {
+      const nulIdx = name.indexOf("\0");
+      player.dName = nulIdx >= 0 ? name.substring(0, nulIdx) : name;
+    }
     player.nrof = nrof;
     player.weight = weight / 1000;
     player.face = face;

@@ -338,8 +338,8 @@ export function checkRepeatThrottle(cmd: string): boolean {
     return true;
   }
   // Same command: allow only if no ack is expected (first repeat) or the
-  // previous ncom has already been acknowledged.
-  if (repeatPendingSeq === -1 || lastNcomAcked === repeatPendingSeq) {
+  // previous ncom, or any later one, has already been acknowledged.
+  if (isNcomAcked(repeatPendingSeq)) {
     return true;
   }
   return false; // still waiting for comc ack

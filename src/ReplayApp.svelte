@@ -58,6 +58,8 @@
 
   let entries = $state<ReplayEntry[]>([]);
   let marks = $state<ReplayMark[]>([]);
+  /** KEY and UI lines after the last entry, written back by downloadLogFile. */
+  let trailingLines: string[] = [];
   let fileName = $state("");
   let parseError = $state("");
   let replayLog = $state<ReplayLogMessage[]>([]);
@@ -239,6 +241,7 @@
       const parsed = parseReplayLogFile(await file.text());
       entries = parsed.entries;
       marks = parsed.marks;
+      trailingLines = parsed.trailingLines;
       applyLogConfig(parsed.configSnapshot);
       fileName = file.name;
       parseError = "";
@@ -250,6 +253,7 @@
     } catch (error) {
       entries = [];
       marks = [];
+      trailingLines = [];
       fileName = "";
       parseError = error instanceof Error ? error.message : String(error);
       replayLog = [];
@@ -451,6 +455,8 @@
     }
     const lines: string[] = [];
     for (const entry of entries) {
+      // Keep the KEY and UI lines (config snapshot, clicks, key presses).
+      lines.push(...(entry.precedingLines ?? []));
       if (entry.type === "MARK") {
         lines.push(
           `${entry.timestamp}\tMARK\t${JSON.stringify(entry.markerText ?? "")}`,
@@ -463,6 +469,7 @@
         );
       }
     }
+    lines.push(...trailingLines);
     const content = lines.join("\n");
     const blob = new Blob([content], { type: "text/plain" });
     const objectUrl = URL.createObjectURL(blob);

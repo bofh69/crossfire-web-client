@@ -10,7 +10,7 @@
  *   [print]            print font
  *   [i]/[/i]           italic
  *   [ul]/[/ul]         underline
- *   [color=rrggbb]/[/color]  hex colour
+ *   [color=rrggbb]/[/color]  colour: hex with or without "#", or a name
  * This mirrors the C client's add_marked_text_to_pane() logic.
  */
 
@@ -200,6 +200,21 @@ function emitInfoPanelColorsChanged(): void {
   gameEvents.emit("infoPanelColorsChanged");
 }
 
+/**
+ * Convert the value of a `[color=…]` tag to a CSS colour.  The server sends
+ * `rrggbb`, `#rrggbb` and colour names such as `blue`.
+ *
+ * @param value The text after `color=`.
+ * @returns A CSS colour, or null when the value is not a colour.
+ */
+export function markupColor(value: string): string | null {
+  const v = value.trim();
+  const hex = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v);
+  if (hex) return `#${hex[1]}`;
+  if (/^[a-z]+$/i.test(v)) return v.toLowerCase();
+  return null;
+}
+
 /** Load the info panel colors from the config store and apply them. */
 export function loadInfoPanelColorsFromStorage(): void {
   if (typeof localStorage === "undefined") {
@@ -346,7 +361,7 @@ export function parseMarkup(text: string, baseColor: string): MessageSpan[] {
     } else if (tag === "cmd") {
       commandTag = "cmd";
     } else if (tag.startsWith("color=")) {
-      color = "#" + tag.substring(6);
+      color = markupColor(tag.substring(6)) ?? color;
     } else if (tag === "arcane") {
       fontFamily = MARKUP_FONT_ARCANE;
     } else if (tag === "fixed") {

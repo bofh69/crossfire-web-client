@@ -5,6 +5,7 @@ const net = require("net");
 
 const DEFAULT_HOST = "birdsnest.sytes.net";
 const DEFAULT_PORT = 13327;
+const DEFAULT_LISTEN_HOST = "127.0.0.1";
 const DEFAULT_LISTEN_PORT = 13328;
 
 function printUsage() {
@@ -13,6 +14,7 @@ function printUsage() {
 Options:
   --host <host>          Target TCP host (default: ${DEFAULT_HOST})
   --port <port>          Target TCP port (default: ${DEFAULT_PORT})
+  --listen-host <host>   WebSocket server listen address (default: ${DEFAULT_LISTEN_HOST})
   --listen-port <port>   WebSocket server listen port (default: ${DEFAULT_LISTEN_PORT})
   --log                  Log frames passing through the proxy
   --max-length <n>       Maximum characters to log per frame (default: unlimited)
@@ -23,6 +25,7 @@ Options:
 const args = process.argv.slice(2);
 let host = DEFAULT_HOST;
 let port = DEFAULT_PORT;
+let listenHost = DEFAULT_LISTEN_HOST;
 let listenPort = DEFAULT_LISTEN_PORT;
 let logFrames = false;
 let maxLength = Infinity;
@@ -53,6 +56,8 @@ for (let i = 0; i < args.length; i++) {
     host = requireValue(arg, args[++i]);
   } else if (arg === "--port") {
     port = requireInt(arg, args[++i]);
+  } else if (arg === "--listen-host") {
+    listenHost = requireValue(arg, args[++i]);
   } else if (arg === "--listen-port") {
     listenPort = requireInt(arg, args[++i]);
   } else if (arg === "--log") {
@@ -97,7 +102,15 @@ function logFrame(direction, payload) {
 
 // --- Proxy server ---
 
-const wss = new WebSocket.Server({ port: listenPort });
+// The crossfire protocol's length prefix is 16 bits; ws rejects larger
+// messages (reported through the "error" handler below).
+const MAX_PAYLOAD = 0xffff;
+
+const wss = new WebSocket.Server({
+  host: listenHost,
+  port: listenPort,
+  maxPayload: MAX_PAYLOAD,
+});
 
 wss.on("connection", (ws) => {
   const socket = net.createConnection({ host, port });
@@ -131,8 +144,13 @@ wss.on("connection", (ws) => {
   socket.on("close", () => ws.close());
   ws.on("close", () => socket.destroy());
   socket.on("error", (err) => console.error(err));
+  // Without a listener, a bad frame from one client would crash the proxy.
+  ws.on("error", (err) => {
+    console.error(err);
+    socket.destroy();
+  });
 });
 
 console.log(
-  `Proxy listening on ws://localhost:${listenPort} → ${host}:${port}`,
+  `Proxy listening on ws://${listenHost}:${listenPort} → ${host}:${port}`,
 );

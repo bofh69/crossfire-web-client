@@ -102,23 +102,30 @@ function keybindFind(keysym: string, flags: number): KeyBind | null {
 // Insert / remove
 // ──────────────────────────────────────────────────────────────────────────────
 
+/** Return `arr` without the bindings that collide with keysym/flags. */
+function withoutSame(arr: KeyBind[], keysym: string, flags: number): KeyBind[] {
+  return arr.filter((kb) => {
+    if (kb.keysym !== keysym) return true;
+    if (kb.flags & KEYF_ANY || flags & KEYF_ANY) return false;
+    if ((kb.flags & KEYF_MOD_MASK) === (flags & KEYF_MOD_MASK)) return false;
+    return true;
+  });
+}
+
 function keybindInsert(
   keysym: string,
   flags: number,
   command: string,
   isGlobal = false,
 ): void {
-  // Remove any existing binding with same keysym & flags from both arrays.
-  function removeSame(arr: KeyBind[]): KeyBind[] {
-    return arr.filter((kb) => {
-      if (kb.keysym !== keysym) return true;
-      if (kb.flags & KEYF_ANY || flags & KEYF_ANY) return false;
-      if ((kb.flags & KEYF_MOD_MASK) === (flags & KEYF_MOD_MASK)) return false;
-      return true;
-    });
+  // Replace a colliding binding only in the target list.  A character
+  // binding overrides a global one through lookup order; removing the global
+  // one here would lose it for every other character once saved.
+  if (isGlobal) {
+    globalBindings = withoutSame(globalBindings, keysym, flags);
+  } else {
+    charBindings = withoutSame(charBindings, keysym, flags);
   }
-  globalBindings = removeSame(globalBindings);
-  charBindings = removeSame(charBindings);
 
   const kb: KeyBind = {
     keysym,
@@ -983,8 +990,10 @@ export function saveBindingScopes(
     keybindRemove(kb);
     const newKb: KeyBind = { ...kb, global: newGlobal };
     if (newGlobal) {
+      globalBindings = withoutSame(globalBindings, kb.keysym, kb.flags);
       globalBindings.push(newKb);
     } else {
+      charBindings = withoutSame(charBindings, kb.keysym, kb.flags);
       charBindings.push(newKb);
     }
   }
