@@ -210,9 +210,8 @@
       <!-- svelte-ignore a11y_click_events_have_key_events -->
       <!-- svelte-ignore a11y_no_static_element_interactions -->
       <div
-        class="dropdown"
+        class={["dropdown", { fading: menuFading }]}
         data-ui-nav-scope="ui-menu-pickup"
-        class:fading={menuFading}
         onclick={(e: MouseEvent) => e.stopPropagation()}
       >
         <PickupMenu bind:this={pickupMenu} initialMode={currentPickupMode} />

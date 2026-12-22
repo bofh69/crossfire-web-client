@@ -185,7 +185,7 @@
     <div class="tour-footer">
       <span class="tour-dots" aria-label="Step {index + 1} of {steps.length}">
         {#each steps as _, i}
-          <span class="dot" class:current={i === index}></span>
+          <span class={["dot", { current: i === index }]}></span>
         {/each}
       </span>
       {#if !isLast}

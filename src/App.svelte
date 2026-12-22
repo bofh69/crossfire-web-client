@@ -963,9 +963,8 @@
   />
 {:else}
   <div
-    class="game-layout"
+    class={["game-layout", { "hotbar-hidden": !hotbarVisible }]}
     bind:this={gameLayoutEl}
-    class:hotbar-hidden={!hotbarVisible}
     style:--side-width={sideSplit.size !== null
       ? `${sideSplit.size}px`
       : undefined}
@@ -1015,7 +1014,7 @@
           <span>Protect</span><span>Quests</span><span>Know</span>
         </div>
         <button
-          class:active={activeTab === "inventory"}
+          class={{ active: activeTab === "inventory" }}
           data-ui-nav-id="ui-tab-inventory"
           data-ui-nav-group="tabs"
           data-ui-nav-group-policy="horizontal"
@@ -1025,7 +1024,7 @@
           Items
         </button>
         <button
-          class:active={activeTab === "spells"}
+          class={{ active: activeTab === "spells" }}
           data-ui-nav-id="ui-tab-spells"
           data-ui-nav-group="tabs"
           data-ui-nav-group-policy="horizontal"
@@ -1035,7 +1034,7 @@
           Spells
         </button>
         <button
-          class:active={activeTab === "skills"}
+          class={{ active: activeTab === "skills" }}
           data-ui-nav-id="ui-tab-skills"
           data-ui-nav-group="tabs"
           data-ui-nav-group-policy="horizontal"
@@ -1046,7 +1045,7 @@
         </button>
         {#if !tabOverflow}
           <button
-            class:active={activeTab === "protections"}
+            class={{ active: activeTab === "protections" }}
             data-ui-nav-id="ui-tab-protections"
             data-ui-nav-group="tabs"
             data-ui-nav-group-policy="horizontal"
@@ -1056,7 +1055,7 @@
             Protect
           </button>
           <button
-            class:active={activeTab === "quests"}
+            class={{ active: activeTab === "quests" }}
             data-ui-nav-id="ui-tab-quests"
             data-ui-nav-group="tabs"
             data-ui-nav-group-policy="horizontal"
@@ -1066,7 +1065,7 @@
             Quests
           </button>
           <button
-            class:active={activeTab === "knowledge"}
+            class={{ active: activeTab === "knowledge" }}
             data-ui-nav-id="ui-tab-knowledge"
             data-ui-nav-group="tabs"
             data-ui-nav-group-policy="horizontal"
@@ -1077,7 +1076,7 @@
           </button>
         {:else}
           <button
-            class:active={isSecondaryActive}
+            class={{ active: isSecondaryActive }}
             data-ui-nav-id="ui-tab-overflow"
             data-ui-nav-group="tabs"
             data-ui-nav-group-policy="horizontal"
@@ -1110,8 +1109,7 @@
       </div>
     </div>
     <div
-      class="info-area"
-      class:query-active={gameQuery.active}
+      class={["info-area", { "query-active": gameQuery.active }]}
       data-ui-nav-entry="info"
       data-ui-nav-id="ui-panel-info"
       data-ui-nav-panel="info"
@@ -1120,8 +1118,7 @@
     </div>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="resize-handle-col"
-      class:dragging={sideSplit.dragging}
+      class={["resize-handle-col", { dragging: sideSplit.dragging }]}
       role="separator"
       aria-label="Resize side panel"
       aria-orientation="vertical"
@@ -1129,8 +1126,7 @@
     ></div>
     <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
     <div
-      class="resize-handle-row"
-      class:dragging={infoSplit.dragging}
+      class={["resize-handle-row", { dragging: infoSplit.dragging }]}
       role="separator"
       aria-label="Resize info panel"
       aria-orientation="horizontal"
@@ -1183,7 +1179,7 @@
     >
       {#each secondaryTabs as tab}
         <button
-          class:active={activeTab === tab.id}
+          class={{ active: activeTab === tab.id }}
           data-ui-nav-id={`ui-tab-overflow-${tab.id}`}
           data-ui-nav-group="tab-overflow-options"
           data-ui-nav-group-policy="vertical"

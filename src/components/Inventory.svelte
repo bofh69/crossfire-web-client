@@ -625,8 +625,7 @@
     <div class="inv-filter-bar" role="toolbar" aria-label="Inventory filter">
       {#each FILTERS as f (f.id)}
         <button
-          class="inv-filter-btn"
-          class:active={invFilters.has(f.id)}
+          class={["inv-filter-btn", { active: invFilters.has(f.id) }]}
           data-ui-nav-id={`ui-inventory-filter-${f.id}`}
           data-ui-nav-group="inventory-filters"
           data-ui-nav-group-policy="horizontal"
@@ -643,11 +642,15 @@
     <div class="item-list" bind:this={playerListEl}>
       {#each filteredPlayerItems as item (item.tag)}
         <div
-          class="item-row"
-          class:cursed={item.cursed || item.damned}
-          class:magical={item.magical}
-          class:applied={item.applied}
-          class:armed={armedApplyTag === item.tag}
+          class={[
+            "item-row",
+            {
+              cursed: item.cursed || item.damned,
+              magical: item.magical,
+              applied: item.applied,
+              armed: armedApplyTag === item.tag,
+            },
+          ]}
           data-ui-nav-down-target={item === filteredPlayerItems.at(-1) &&
           groundItems.length > 0
             ? `ui-ground-item-${groundItems[0]!.tag}`
@@ -682,8 +685,7 @@
 
   <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
   <div
-    class="inv-resize-handle"
-    class:dragging={isDraggingInv}
+    class={["inv-resize-handle", { dragging: isDraggingInv }]}
     role="separator"
     aria-label="Resize inventory split"
     aria-orientation="horizontal"
@@ -697,10 +699,14 @@
     <div class="item-list" bind:this={groundListEl}>
       {#each groundItems as item (item.tag)}
         <div
-          class="item-row"
-          class:cursed={item.cursed || item.damned}
-          class:magical={item.magical}
-          class:armed={armedApplyTag === item.tag}
+          class={[
+            "item-row",
+            {
+              cursed: item.cursed || item.damned,
+              magical: item.magical,
+              armed: armedApplyTag === item.tag,
+            },
+          ]}
           data-ui-nav-id={`ui-ground-item-${item.tag}`}
           data-ui-nav-group="ground-items"
           data-ui-nav-group-policy="vertical"
@@ -728,12 +734,13 @@
 
   {#if contextMenu}
     {#snippet contextMenuContent()}
-      {@const item = contextMenu!.item}
-      {@const isGround = contextMenu!.isGround}
-      {@const openContainer = getCpl()?.container ?? null}
-      {@const realItem = locateItem(item.tag)}
-      {@const inContainer =
-        openContainer !== null && realItem?.env?.tag === openContainer.tag}
+      {const item = $derived(contextMenu!.item)}
+      {const isGround = $derived(contextMenu!.isGround)}
+      {const openContainer = $derived(getCpl()?.container ?? null)}
+      {const realItem = $derived(locateItem(item.tag))}
+      {const inContainer = $derived(
+        openContainer !== null && realItem?.env?.tag === openContainer.tag,
+      )}
       {#snippet menuItem(label: string, action: () => void)}
         <button
           onclick={action}

@@ -993,8 +993,7 @@
 {#snippet scrollToBottomButton(view: PanelViewId)}
   {#if scrolledUp[view]}
     <button
-      class="scroll-bottom-btn"
-      class:unread={hasUnread[view]}
+      class={["scroll-bottom-btn", { unread: hasUnread[view] }]}
       data-ui-nav-skip="true"
       title={hasUnread[view]
         ? "New messages: jump to newest"
@@ -1005,7 +1004,7 @@
       onclick={() => scrollViewToBottom(view)}
     >
       {#key unreadFlare[view]}
-        <span class="scroll-bottom-icon" class:flare={hasUnread[view]}>
+        <span class={["scroll-bottom-icon", { flare: hasUnread[view] }]}>
           <svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true">
             <path
               d="M3 3l5 5 5-5M3 8l5 5 5-5"
@@ -1025,8 +1024,7 @@
 <div class="info-panel" style:--info-panel-bg={infoPanelBackgroundColor}>
   <!-- svelte-ignore a11y_no_static_element_interactions -->
   <div
-    class="message-panels"
-    class:split={isSplit}
+    class={["message-panels", { split: isSplit }]}
     onpointerdown={() => {
       pressingInLog = true;
       setTimeout(() => (pressingInLog = false));
@@ -1048,8 +1046,7 @@
         <div class="pane-inner">
           <div class="filter-sidebar">
             <button
-              class="filter-btn"
-              class:active={leftShowAll}
+              class={["filter-btn", { active: leftShowAll }]}
               data-ui-nav-id="ui-info-left-filter-all"
               data-ui-nav-group="info-left-filters"
               data-ui-nav-group-policy="vertical"
@@ -1063,9 +1060,13 @@
             </button>
             {#each CATEGORY_FILTERS as filter}
               <button
-                class="filter-btn"
-                class:active={leftEnabledCategories.has(filter.id)}
-                class:dimmed={leftShowAll}
+                class={[
+                  "filter-btn",
+                  {
+                    active: leftEnabledCategories.has(filter.id),
+                    dimmed: leftShowAll,
+                  },
+                ]}
                 data-ui-nav-id={`ui-info-left-filter-${filter.id}`}
                 data-ui-nav-group="info-left-filters"
                 data-ui-nav-group-policy="vertical"
@@ -1143,8 +1144,7 @@
         <div class="pane-inner">
           <div class="filter-sidebar">
             <button
-              class="filter-btn"
-              class:active={rightShowAll}
+              class={["filter-btn", { active: rightShowAll }]}
               data-ui-nav-id="ui-info-right-filter-all"
               data-ui-nav-group="info-right-filters"
               data-ui-nav-group-policy="vertical"
@@ -1158,9 +1158,13 @@
             </button>
             {#each CATEGORY_FILTERS as filter}
               <button
-                class="filter-btn"
-                class:active={rightEnabledCategories.has(filter.id)}
-                class:dimmed={rightShowAll}
+                class={[
+                  "filter-btn",
+                  {
+                    active: rightEnabledCategories.has(filter.id),
+                    dimmed: rightShowAll,
+                  },
+                ]}
                 data-ui-nav-id={`ui-info-right-filter-${filter.id}`}
                 data-ui-nav-group="info-right-filters"
                 data-ui-nav-group-policy="vertical"
@@ -1227,8 +1231,7 @@
         <div class="pane-inner">
           <div class="filter-sidebar">
             <button
-              class="filter-btn"
-              class:active={showAll}
+              class={["filter-btn", { active: showAll }]}
               data-ui-nav-id="ui-info-filter-all"
               data-ui-nav-group="info-filters"
               data-ui-nav-group-policy="vertical"
@@ -1242,9 +1245,10 @@
             </button>
             {#each CATEGORY_FILTERS as filter}
               <button
-                class="filter-btn"
-                class:active={enabledCategories.has(filter.id)}
-                class:dimmed={showAll}
+                class={[
+                  "filter-btn",
+                  { active: enabledCategories.has(filter.id), dimmed: showAll },
+                ]}
                 data-ui-nav-id={`ui-info-filter-${filter.id}`}
                 data-ui-nav-group="info-filters"
                 data-ui-nav-group-policy="vertical"
@@ -1353,7 +1357,7 @@
     </div>
   {/if}
 
-  <div class="input-row" class:disabled={inputDisabled}>
+  <div class={["input-row", { disabled: inputDisabled }]}>
     <input
       type="text"
       bind:value={commandInput}
@@ -1364,8 +1368,7 @@
       disabled={inputDisabled}
     />
     <button
-      class="search-btn"
-      class:active={searchOpen}
+      class={["search-btn", { active: searchOpen }]}
       data-ui-nav-skip="true"
       title="Search messages"
       aria-label="Search messages"
@@ -1384,9 +1387,10 @@
   </div>
 
   {#if contextMenu}
-    {@const menuContext = contextMenu}
-    {@const menuHasType =
-      matchingCategoryIds(menuContext.message.msgType).length > 0}
+    {const menuContext = $derived(contextMenu)}
+    {const menuHasType = $derived(
+      matchingCategoryIds(menuContext.message.msgType).length > 0,
+    )}
     {#snippet contextMenuContent()}
       {#if menuContext.selectedText}
         <button

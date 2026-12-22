@@ -145,7 +145,7 @@
   <h3>{stats.title ? stats.title : "Stats"}</h3>
 
   <div class="bars">
-    <div class="bar-row" class:low={hpLow}>
+    <div class={["bar-row", { low: hpLow }]}>
       <span class="bar-label">HP</span>
       <div class="bar-track">
         <div
@@ -178,7 +178,7 @@
       </div>
       <span class="bar-value">{stats.grace}/{stats.maxgrace}</span>
     </div>
-    <div class="bar-row" class:low={foodLow}>
+    <div class={["bar-row", { low: foodLow }]}>
       <span class="bar-label">Food</span>
       <div class="bar-track">
         <div

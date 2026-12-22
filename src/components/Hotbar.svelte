@@ -113,9 +113,9 @@
 
 <!-- svelte-ignore a11y_click_events_have_key_events -->
 <!-- svelte-ignore a11y_no_static_element_interactions -->
-<div class="hotbar" class:gamepad-mode={gamepadMode}>
+<div class={["hotbar", { "gamepad-mode": gamepadMode }]}>
   {#if gamepadMode}
-    {@const hotbarButton = getHotbarButton()}
+    {const hotbarButton = $derived(getHotbarButton())}
     <div class="gamepad-hint">
       🎮 Select slot with stick, release
       {#if hotbarButton}
@@ -132,9 +132,13 @@
   <div class="slot-row">
     {#each currentSlots as slot, i}
       <button
-        class="slot"
-        class:filled={slot !== null}
-        class:gamepad-highlight={gamepadMode && gamepadHighlight === i}
+        class={[
+          "slot",
+          {
+            filled: slot !== null,
+            "gamepad-highlight": gamepadMode && gamepadHighlight === i,
+          },
+        ]}
         data-ui-nav-group="hotbar"
         data-ui-nav-group-policy="horizontal"
         data-ui-nav-id={`ui-hotbar-slot-${i}`}
@@ -165,7 +169,7 @@
 </div>
 
 {#if contextMenu}
-  {@const idx = contextMenu.index}
+  {const idx = $derived(contextMenu.index)}
   <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={closeContextMenu}>
     <button onclick={() => clearSlot(idx)}>
       Clear F{idx + 1}

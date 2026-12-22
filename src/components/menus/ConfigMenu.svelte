@@ -381,7 +381,7 @@
     Config
   </button>
   {#if isOpen}
-    <div class="dropdown" class:fading data-ui-nav-scope="ui-menu-config">
+    <div class={["dropdown", { fading }]} data-ui-nav-scope="ui-menu-config">
       <div class="slider-row">
         <label for="music-volume">Music</label>
         <input

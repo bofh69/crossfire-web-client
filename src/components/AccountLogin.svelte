@@ -97,7 +97,7 @@
     <div class="tab-row">
       <button
         type="button"
-        class:tab-active={!showNewAccount}
+        class={{ "tab-active": !showNewAccount }}
         onclick={() => {
           showNewAccount = false;
           onError("");
@@ -107,7 +107,7 @@
       </button>
       <button
         type="button"
-        class:tab-active={showNewAccount}
+        class={{ "tab-active": showNewAccount }}
         onclick={() => {
           showNewAccount = true;
           onError("");

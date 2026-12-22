@@ -261,10 +261,11 @@
                 <!-- Several sort buttons wrap onto lines of their own when narrow. -->
                 <span class="sort-group">
                   {#each keys as key (key)}
-                    {@const column = COLUMNS.find((c) => c.key === key)!}
+                    {const column = $derived(
+                      COLUMNS.find((c) => c.key === key)!,
+                    )}
                     <button
-                      class="sort-btn"
-                      class:active={sortKey === key}
+                      class={["sort-btn", { active: sortKey === key }]}
                       data-ui-nav-skip="true"
                       title={`Sort by ${column.label.toLowerCase()}`}
                       onclick={() => sortBy(key)}
@@ -335,7 +336,7 @@
 </div>
 
 {#if contextMenu}
-  {@const spell = contextMenu.spell}
+  {const spell = $derived(contextMenu.spell)}
   {#snippet menuItem(label: string, action: () => void)}
     <button
       onclick={action}
@@ -377,7 +378,7 @@
       />
     {/if}
     {#if argumentPrompt}
-      {@const invoke = argumentPrompt.invoke}
+      {const invoke = $derived(argumentPrompt.invoke)}
       <MenuPrompt
         label={`${invoke ? "Invoke" : "Ready"} ${spell.name} with${
           spell.usage === SPELL_USAGE_SPELL ? " which spell" : ""

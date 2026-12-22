@@ -83,9 +83,10 @@
           >
             <td class="prot-name">{prot.name}</td>
             <td
-              class="prot-value"
-              class:positive={prot.value > 0}
-              class:negative={prot.value < 0}
+              class={[
+                "prot-value",
+                { positive: prot.value > 0, negative: prot.value < 0 },
+              ]}
             >
               {prot.value > 0 ? "+" : ""}{prot.value}
             </td>
