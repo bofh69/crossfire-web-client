@@ -144,6 +144,9 @@
   /** A click on a spell casts it, or asks for its argument first. */
   function handleRowClick(e: MouseEvent, spell: Spell) {
     if (needsArgument(spell)) {
+      // The menu closes on any window click; keep this click from reaching
+      // the window, or the menu would close as soon as it opens.
+      e.stopPropagation();
       openContextMenu(e, spell);
       argumentPrompt = { invoke: false };
     } else {

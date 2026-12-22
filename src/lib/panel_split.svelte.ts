@@ -1,6 +1,6 @@
 /**
  * panel_split.svelte.ts — Size of a game-layout panel that the user can
- * resize by dragging a handle, kept as a fraction of the layout in the config.
+ * resize by dragging a handle, kept as a fraction of the window in the config.
  */
 
 import { loadConfig, saveConfig } from "./storage";
@@ -9,7 +9,10 @@ import { loadConfig, saveConfig } from "./storage";
 export interface PanelSplitOptions {
   /** "x" for a panel resized horizontally, "y" for one resized vertically. */
   axis: "x" | "y";
-  /** Config key of the size, stored as a fraction of the layout size. */
+  /**
+   * Config key of the size, stored as a fraction of the window's width or
+   * height (the layout element doesn't exist yet when the size is loaded).
+   */
   configKey: string;
   /** Smallest size, in pixels. */
   min: number;
@@ -17,6 +20,11 @@ export interface PanelSplitOptions {
   maxFrac: number;
   /** CSS selector of the panel, inside the layout element. */
   panelSelector: string;
+}
+
+/** The window's width or height, for `axis` "x" or "y". */
+function viewportSize(axis: "x" | "y"): number {
+  return axis === "x" ? window.innerWidth : window.innerHeight;
 }
 
 /**
@@ -36,14 +44,10 @@ export class PanelSplit {
     const { axis, configKey, min, maxFrac } = options;
     const frac = loadConfig<number | null>(configKey, null);
     if (frac !== null) {
-      const viewportSize =
-        axis === "x" ? window.innerWidth : window.innerHeight;
+      const viewport = viewportSize(axis);
       this.size = Math.max(
         min,
-        Math.min(
-          Math.floor(maxFrac * viewportSize),
-          Math.round(frac * viewportSize),
-        ),
+        Math.min(Math.floor(maxFrac * viewport), Math.round(frac * viewport)),
       );
     }
   }
@@ -83,7 +87,7 @@ export class PanelSplit {
       document.body.style.cursor = "";
       document.body.style.userSelect = "";
       if (this.size !== null) {
-        saveConfig(configKey, this.size / layoutSize());
+        saveConfig(configKey, this.size / viewportSize(axis));
       }
       window.removeEventListener("mousemove", onMove);
       window.removeEventListener("mouseup", onUp);

@@ -127,6 +127,11 @@
     }
   }
 
+  /** Returns true while the next key press is captured to (un)bind it. */
+  export function isCapturingKey(): boolean {
+    return keyboardMenu?.isCapturingKey() ?? false;
+  }
+
   /** Returns true while any key-capture, confirm, or about dialog is showing. */
   export function isDialogActive(): boolean {
     return (

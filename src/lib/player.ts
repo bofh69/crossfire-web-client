@@ -12,6 +12,7 @@ import {
   SC_NORMAL,
   type Player,
 } from "./protocol";
+import { REDACTED_PASSWORD } from "./constants";
 import { CrossfireSocket, SockList } from "./newsocket";
 import { useConfig } from "./init";
 import { LOG } from "./misc";
@@ -274,9 +275,16 @@ export function sendCommand(
 
 /**
  * Send a text reply to a server query.
+ *
+ * @param text   The reply.
+ * @param secret True for a hidden-input query (a password): the reply is
+ *               then left out of logs and recordings.
  */
-export function sendReply(text: string): void {
-  csocket?.sendString(`reply ${text}`);
+export function sendReply(text: string, secret = false): void {
+  csocket?.sendString(
+    `reply ${text}`,
+    secret ? `reply ${REDACTED_PASSWORD}` : undefined,
+  );
 }
 
 /** Return the last command string sent via sendCommand (for keybinding use). */

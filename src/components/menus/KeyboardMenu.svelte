@@ -51,6 +51,12 @@
   let dialogCommand = $state("");
   let dialogExisting = $state<KeyBind | null>(null);
   let capturedEvent = $state<KeyboardEvent | null>(null);
+  /**
+   * When the current key capture started (performance.now() time base).
+   * Key events from before then, such as the Enter that chose "Bind last
+   * command to key…" in keyboard navigation, are not captured.
+   */
+  let captureStartedAt = 0;
   let dialogBindCmdEdit = $state(false);
   let dialogBindCmdAny = $state(false);
   let dialogHotbarSlot = $state(0);
@@ -64,6 +70,16 @@
     return gameEvents.on("openKeyBind", startBind);
   });
 
+  /** Returns true while the next key press is captured to (un)bind it. */
+  export function isCapturingKey(): boolean {
+    return (
+      dialogMode === "bind-capture" ||
+      dialogMode === "unbind-capture" ||
+      dialogMode === "bind-cmd-key-capture"
+    );
+  }
+
+  /** Returns true while a dialog of this menu is showing. */
   export function isDialogActive(): boolean {
     return dialogMode !== "idle";
   }
@@ -84,6 +100,7 @@
     dialogCommand = cmd;
     dialogAppend = append;
     dialogMode = "bind-capture";
+    captureStartedAt = performance.now();
     onClose();
   }
 
@@ -119,6 +136,7 @@
 
   function startUnbind() {
     dialogMode = "unbind-capture";
+    captureStartedAt = performance.now();
     onClose();
   }
 
@@ -200,6 +218,7 @@
 
   function beginBindCmdKeyCapture() {
     dialogMode = "bind-cmd-key-capture";
+    captureStartedAt = performance.now();
   }
 
   function handleBindCmdKeyCapture(e: KeyboardEvent) {
@@ -313,6 +332,7 @@
   // ── Window key handler ────────────────────────────────────────────
 
   function handleWindowKeydown(e: KeyboardEvent) {
+    if (e.timeStamp <= captureStartedAt) return;
     if (dialogMode === "bind-capture") {
       handleBindCapture(e);
     } else if (dialogMode === "unbind-capture") {

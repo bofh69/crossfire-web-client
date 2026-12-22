@@ -188,3 +188,53 @@ describe("move-to destination", () => {
     expect([moveto.moveToX, moveto.moveToY]).toEqual([117, -16]);
   });
 });
+
+describe("chat markup text", () => {
+  test("keeps text in brackets that is not a tag", async () => {
+    const { parseMarkup } = await import("../src/lib/markup");
+    const text = (s: string) =>
+      parseMarkup(s, "#000000")
+        .map((span) => span.text)
+        .join("");
+    expect(text("I need [3] potions")).toBe("I need [3] potions");
+    expect(text("a[b")).toBe("a[b");
+    expect(text("[b]bold[/b] plain")).toBe("bold plain");
+  });
+});
+
+describe("password redaction", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  test("passwords are sent but not recorded", async () => {
+    const recorded: string[] = [];
+    vi.doMock("../src/lib/websocket-recording", () => ({
+      recordIncomingWebSocketPayload: () => {},
+      recordOutgoingWebSocketPayload: (payload: Uint8Array) =>
+        recorded.push(new TextDecoder().decode(payload)),
+    }));
+    try {
+      const { CrossfireSocket } = await import("../src/lib/newsocket");
+      const { sendReply, setSocket } = await import("../src/lib/player");
+      const sent: string[] = [];
+      const socket = new CrossfireSocket("ws://test");
+      // Stand in for an open WebSocket.
+      Object.assign(socket, {
+        ws: {
+          readyState: WebSocket.OPEN,
+          send: (data: Uint8Array) => sent.push(new TextDecoder().decode(data)),
+        },
+      });
+      setSocket(socket);
+
+      sendReply("hunter2", true);
+      sendReply("yes");
+
+      expect(sent).toEqual(["reply hunter2", "reply yes"]);
+      expect(recorded).toEqual(["reply ********", "reply yes"]);
+    } finally {
+      vi.doUnmock("../src/lib/websocket-recording");
+    }
+  });
+});

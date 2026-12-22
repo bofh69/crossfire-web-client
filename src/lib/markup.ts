@@ -351,7 +351,11 @@ export function parseMarkup(text: string, baseColor: string): MessageSpan[] {
     current = current.substring(openBracket + 1);
 
     const closeBracket = current.indexOf("]");
-    if (closeBracket < 0) break; // malformed — stop
+    if (closeBracket < 0) {
+      // No closing bracket: not a tag, so keep the "[" as text.
+      current = "[" + current;
+      break;
+    }
 
     const tag = current.substring(0, closeBracket);
     current = current.substring(closeBracket + 1);
@@ -390,8 +394,10 @@ export function parseMarkup(text: string, baseColor: string): MessageSpan[] {
       italic = false;
     } else if (tag === "/ul") {
       underline = false;
+    } else {
+      // Not a markup tag, e.g. "I need [3] potions": keep it as text.
+      emitSpan(`[${tag}]`);
     }
-    // Ignore other tags.
   }
 
   // Emit any remaining text

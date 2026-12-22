@@ -631,7 +631,15 @@
     const cpl = getCpl();
     if (!cpl) return;
 
+    // A key being captured for (un)binding belongs to the capture dialog.
+    if (menuBar?.isCapturingKey()) return;
+
     if (isUiNavEnabled()) {
+      // Let a focused text input have the keys it uses for typing (letters,
+      // Space, Enter, arrows); Escape and Tab still leave it.
+      if (isInputFocused() && e.key !== "Escape" && e.key !== "Tab") {
+        return;
+      }
       if (handleUiNavKeyDown(e)) {
         e.preventDefault();
       }

@@ -243,16 +243,23 @@ export class CrossfireSocket {
     }
   }
 
-  /** Send a pre-built SockList packet. */
-  send(sl: SockList): void {
+  /**
+   * Send a pre-built SockList packet.
+   *
+   * @param sl       The packet to send.
+   * @param redacted The same packet with secrets (passwords) replaced, to
+   *                 log and record instead of `sl`.
+   */
+  send(sl: SockList, redacted?: SockList): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       LOG(LogLevel.Warning, "CrossfireSocket", "send: not connected");
       return;
     }
     const data = sl.getData();
+    const shown = redacted ? redacted.getData() : data;
     // Log the outgoing binary packet as a text preview (first 64 bytes decoded).
     const preview = textDecoder.decode(
-      data.subarray(0, Math.min(64, data.length)),
+      shown.subarray(0, Math.min(64, shown.length)),
     );
     LOG(
       LogLevel.Debug,
@@ -261,7 +268,7 @@ export class CrossfireSocket {
     );
     this.lastSentAt = Date.now();
     this.ws.send(data);
-    recordOutgoingWebSocketPayload(data);
+    recordOutgoingWebSocketPayload(shown);
     this.commandSent++;
   }
 
@@ -269,17 +276,24 @@ export class CrossfireSocket {
    * Send a simple string command (equivalent to the C `cs_print_string`).
    *
    * The string is encoded to UTF-8 and sent as a binary WebSocket message.
+   *
+   * @param cmd      The command to send.
+   * @param redacted The command with secrets (passwords) replaced, to log
+   *                 and record instead of `cmd`.
    */
-  sendString(cmd: string): void {
+  sendString(cmd: string, redacted?: string): void {
     if (!this.ws || this.ws.readyState !== WebSocket.OPEN) {
       LOG(LogLevel.Warning, "CrossfireSocket", "sendString: not connected");
       return;
     }
-    LOG(LogLevel.Debug, "CrossfireSocket", `[TX] ${cmd}`);
+    const shown = redacted ?? cmd;
+    LOG(LogLevel.Debug, "CrossfireSocket", `[TX] ${shown}`);
     const encoded = textEncoder.encode(cmd);
     this.lastSentAt = Date.now();
     this.ws.send(encoded);
-    recordOutgoingWebSocketPayload(encoded);
+    recordOutgoingWebSocketPayload(
+      redacted === undefined ? encoded : textEncoder.encode(redacted),
+    );
     this.commandSent++;
   }
 

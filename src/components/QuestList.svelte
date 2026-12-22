@@ -12,6 +12,8 @@
   }
 
   let questNodes: QuestNode[] = $state([]);
+  /** Number of known quests; `quests` is a plain Map, so it isn't reactive. */
+  let questCount = $state(0);
 
   function buildTree(): QuestNode[] {
     const all = [...quests.values()];
@@ -61,6 +63,7 @@
 
   function updateQuests() {
     questNodes = buildTree();
+    questCount = quests.size;
   }
 
   onMount(() => {
@@ -76,7 +79,7 @@
     data-ui-nav-id="ui-panel-quests"
     data-ui-nav-panel="quests"
   >
-    Quests ({[...quests.values()].length})
+    Quests ({questCount})
   </h3>
   <div class="quests-scroll">
     {#if questNodes.length === 0}

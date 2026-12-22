@@ -73,6 +73,8 @@ export interface GameEventMap {
   query: [flags: number, prompt: string];
   newMap: [];
   mapUpdate: [];
+  /** The server answered a `setup mapsize` request with the size it uses. */
+  mapsizeAnswered: [];
   /** A tick advanced a map animation, so the map needs redrawing. */
   mapAnimated: [];
   playerUpdate: [];

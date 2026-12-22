@@ -269,6 +269,7 @@ export function SetupCmd(data: string): void {
         useConfig.mapWidth = w;
         useConfig.mapHeight = h;
         mapdata_set_size(w, h);
+        gameEvents.emit("mapsizeAnswered");
       }
     } else if (key === "beat" && value !== "FALSE" && value !== "0") {
       // Server confirmed heartbeat support: the client must send a command
