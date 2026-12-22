@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onMount } from "svelte";
-  import { expBarPercent } from "../lib/commands";
+  import { expBarPercent, worshippedGod } from "../lib/commands";
   import type { Stats } from "../lib/protocol";
   import { gameEvents } from "../lib/events";
   import { MAX_FOOD } from "../lib/constants";
@@ -48,6 +48,7 @@
     weightLimit: 0,
     golemHp: 0,
     golemMaxhp: 0,
+    god: "",
     range: "",
     title: "",
     raceStr: 0,
@@ -139,10 +140,13 @@
   let foodLow = $derived(stats.maxhp > 0 && foodPercent < LOW_PERCENT);
   // expTable is a plain array mutated on login; re-evaluated whenever stats updates.
   let expPercent = $derived(expBarPercent(stats.exp, stats.level));
+  let god = $derived(worshippedGod(stats));
 </script>
 
 <div class="stats-panel">
-  <h3>{stats.title ? stats.title : "Stats"}</h3>
+  <h3 title={god ? `Worships ${god}` : undefined}>
+    {stats.title ? stats.title : "Stats"}
+  </h3>
 
   <div class="bars">
     <div class={["bar-row", { low: hpLow }]}>

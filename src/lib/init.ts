@@ -354,6 +354,7 @@ function makeDefaultStats(): Stats {
     weightLimit: 0,
     golemHp: 0,
     golemMaxhp: 0,
+    god: "",
     range: "",
     raceStr: 0,
     raceInt: 0,

@@ -60,6 +60,10 @@ import {
   CS_STAT_APPLIED_CON,
   CS_STAT_APPLIED_CHA,
   CS_STAT_APPLIED_POW,
+  CS_STAT_CHARACTER_FLAGS,
+  CS_STAT_GOD_NAME,
+  CS_STAT_ITEM_POWER,
+  CS_STAT_OVERLOAD,
   type Stats,
 } from "./protocol.js";
 import { BinaryReader } from "./binary_reader.js";
@@ -101,6 +105,7 @@ export const playerStats: Stats = {
   weightLimit: 0,
   golemHp: 0,
   golemMaxhp: 0,
+  god: "",
   range: "",
   title: "",
   raceStr: 0,
@@ -183,6 +188,7 @@ function buildDefaultPlayerStats(): Stats {
     weightLimit: 0,
     golemHp: 0,
     golemMaxhp: 0,
+    god: "",
     range: "",
     title: "",
     raceStr: 0,
@@ -242,6 +248,14 @@ export function expBarPercent(exp: bigint, level: number): number {
   if (nextLevelExp <= curLevelExp) return 100;
   const ratio = Number(exp - curLevelExp) / Number(nextLevelExp - curLevelExp);
   return Math.max(0, Math.min(100, ratio * 100));
+}
+
+/**
+ * The god the player worships, or "" when none.  The server sends "none"
+ * when the character has no god.
+ */
+export function worshippedGod(stats: Stats): string {
+  return stats.god === "none" ? "" : stats.god;
 }
 
 /** Handle `stats`: update the player's statistics. */
@@ -416,6 +430,20 @@ export function StatsCmd(data: DataView, len: number): void {
         playerStats.title = titleStr;
         break;
       }
+      case CS_STAT_GOD_NAME: {
+        // 1-byte length prefix + string (not null-terminated)
+        const glen = reader.readUint8();
+        playerStats.god = reader.readString(glen);
+        break;
+      }
+      // Sent with the god name, but not shown yet; read to skip them.
+      case CS_STAT_CHARACTER_FLAGS:
+      case CS_STAT_OVERLOAD:
+        reader.readInt32();
+        break;
+      case CS_STAT_ITEM_POWER:
+        reader.readInt16();
+        break;
       default:
         if (stat >= CS_STAT_RESIST_START && stat <= CS_STAT_RESIST_END) {
           playerStats.resists[stat - CS_STAT_RESIST_START] = reader.readInt16();

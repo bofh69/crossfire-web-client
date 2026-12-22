@@ -49,6 +49,7 @@ export {
   skillDescriptions,
   expTable,
   expBarPercent,
+  worshippedGod,
 } from "./cmd_stats.js";
 export { spells } from "./cmd_items.js";
 export {

@@ -67,6 +67,12 @@ export const CS_STAT_APPLIED_POW = 52;
 export const CS_STAT_GOLEM_HP = 53;
 export const CS_STAT_GOLEM_MAXHP = 54;
 
+// Extra stats (only sent when notifications 3 is negotiated)
+export const CS_STAT_CHARACTER_FLAGS = 55;
+export const CS_STAT_GOD_NAME = 56;
+export const CS_STAT_OVERLOAD = 57;
+export const CS_STAT_ITEM_POWER = 58;
+
 // Resistances
 export const CS_STAT_RESIST_START = 100;
 export const CS_STAT_RESIST_END = 117;
@@ -613,6 +619,8 @@ export interface Stats {
   golemMaxhp: number;
   range: string;
   title: string;
+  /** Name of the god the character worships, or "none". */
+  god: string;
   // Extended stats (only sent when extended_stats 1 is negotiated)
   raceStr: number;
   raceInt: number;
