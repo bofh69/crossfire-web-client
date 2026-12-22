@@ -2,6 +2,7 @@ import path from "node:path";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import { viteSingleFile } from "vite-plugin-singlefile";
+import { dependencies } from "./vite-plugin-dependencies.ts";
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
@@ -18,7 +19,11 @@ export default defineConfig(({ mode }) => {
       : path.resolve(import.meta.dirname, "index.html");
 
   return {
-    plugins: [svelte(), viteSingleFile({ removeViteModuleLoader: true })],
+    plugins: [
+      dependencies(),
+      svelte(),
+      viteSingleFile({ removeViteModuleLoader: true }),
+    ],
     define: {
       __BUILD_TIME__: JSON.stringify(buildTime),
     },
