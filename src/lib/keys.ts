@@ -236,7 +236,10 @@ function loadDefaultBindings(): void {
     ["?", "A", "help"],
     ["a", "N", "apply"],
     ["d", "N", "disarm"],
-    ["e", "NR", "examine"],
+    // Each entry has one modifier combination: "N" adds no modifier bits,
+    // so a combined "NR" would only bind the run (R) variant.
+    ["e", "N", "examine"],
+    ["e", "R", "examine"],
     ["m", "N", "use_skill meditation"],
     ["p", "N", "use_skill praying"],
     ["s", "F", "brace"],
@@ -287,11 +290,10 @@ function loadDefaultBindings(): void {
     ["PageDown", "A", "southeast"],
     ["Clear", "A", "stay"], // numpad 5 in nav mode (all platforms)
 
-    // Action rotation
+    // Action rotation.  "A" covers the main and numpad keys with or without
+    // Shift; a later "N" or "F" entry for the same key would replace it.
     ["+", "A", "rotateshoottype"],
     ["-", "A", "rotateshoottype -"],
-    ["-", "N", "rotateshoottype -1"],
-    ["+", "NF", "rotateshoottype"],
   ];
 
   for (const [keysym, flagStr, command] of defs) {

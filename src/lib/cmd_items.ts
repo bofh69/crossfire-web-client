@@ -18,6 +18,8 @@ import {
   type Spell,
 } from "./protocol.js";
 import { BinaryReader } from "./binary_reader.js";
+import { clearCharacterNotifications } from "./cmd_notifications.js";
+import { playerStats, resetPlayerStats } from "./cmd_stats.js";
 import {
   locateItem,
   removeItem,
@@ -59,6 +61,10 @@ export function PlayerCmd(data: DataView, len: number): void {
     removeItemInventory(cpl.below);
   }
   spells.length = 0;
+  // Stats, quests and knowledge of a character played earlier on this
+  // connection (e.g. after a bed to reality) must not carry over.
+  resetPlayerStats();
+  clearCharacterNotifications();
   resetPlayerData();
   newPlayer(tag, name, weight, face);
   registerPlayerTag(tag);
@@ -68,6 +74,9 @@ export function PlayerCmd(data: DataView, len: number): void {
   // that hotbar face/tag matching works regardless of loginmethod ordering.
   gameEvents.emit("characterLogin", name);
   gameEvents.emit("playerUpdate");
+  gameEvents.emit("statsUpdate", playerStats);
+  gameEvents.emit("questUpdate");
+  gameEvents.emit("knowledgeUpdate");
 }
 
 export function Item2Cmd(data: DataView, len: number): void {

@@ -394,6 +394,9 @@ function startTrack(name: string, fadeIn: boolean): void {
     el.play()
       .then(() => {
         musicUrls.set(name, url);
+        // Replaced (track change, mute or stop) while it was starting; the
+        // code that replaced it owns its volume now.
+        if (musicElement !== el) return;
         if (fadeIn) {
           fadeInElement(el, targetVol, MUSIC_FADE_IN_MS);
         } else {
@@ -401,6 +404,9 @@ function startTrack(name: string, fadeIn: boolean): void {
         }
       })
       .catch((err) => {
+        // Replaced while it was starting: play() was aborted, so don't
+        // start the next URL on an element nothing can stop any more.
+        if (musicElement !== el) return;
         const unplayable = allUnplayable && isUnplayableFile(err);
         if (index + 1 < urls.length) {
           tryUrl(index + 1, unplayable);

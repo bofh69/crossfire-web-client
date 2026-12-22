@@ -35,9 +35,17 @@ export interface Quest {
 /** All known quests, keyed by quest code. */
 export const quests: Map<number, Quest> = new Map();
 
-export function clearNotifications(): void {
+/**
+ * Forget the quests and knowledge of the current character, keeping the
+ * per-connection knowledge type information.
+ */
+export function clearCharacterNotifications(): void {
   quests.clear();
   knowledgeItems.clear();
+}
+
+export function clearNotifications(): void {
+  clearCharacterNotifications();
   knowledgeTypeInfos.clear();
 }
 

@@ -12,7 +12,7 @@
   import { gameEvents } from "./lib/events";
   import type { AccountPlayer } from "./lib/events";
   import { animateObjects } from "./lib/item";
-  import { walkDir, runDir, stopRun } from "./lib/player";
+  import { clearFire, clearRun, walkDir, runDir, stopRun } from "./lib/player";
   import {
     setWalkDir,
     setRunDir,
@@ -592,6 +592,7 @@
     window.addEventListener("keydown", handleGlobalKeyDown);
     window.addEventListener("keyup", handleGlobalKeyUp);
     window.addEventListener("blur", handleWindowBlur);
+    window.addEventListener("focusin", handleFocusIn);
     window.addEventListener("beforeunload", handleBeforeUnload);
 
     return () => {
@@ -599,6 +600,7 @@
       window.removeEventListener("keyup", handleGlobalKeyUp);
       window.removeEventListener("beforeunload", handleBeforeUnload);
       window.removeEventListener("blur", handleWindowBlur);
+      window.removeEventListener("focusin", handleFocusIn);
       window.removeEventListener("resize", handleResize);
       gamepadShutdown();
       exitUiNavMode(false);
@@ -681,11 +683,13 @@
           cpl.runOn = false;
           runOn = false;
           recordKeyInput("Alt", "up", "");
+          clearRun();
         }
         if (cpl.fireOn && !e.shiftKey) {
           cpl.fireOn = false;
           fireOn = false;
           recordKeyInput("Shift", "up", "");
+          clearFire();
         }
         if (cpl.altOn && !e.ctrlKey) {
           cpl.altOn = false;
@@ -754,6 +758,16 @@
     handleFocusLost();
     fireOn = false;
     runOn = false;
+  }
+
+  /**
+   * Key-ups are not handled while a text input has focus, so release the
+   * held run/fire keys when focus moves into one (e.g. Enter opens the chat
+   * while Alt-running); otherwise the character would keep running.
+   */
+  function handleFocusIn() {
+    if (appState !== "playing" || !isInputFocused()) return;
+    handleWindowBlur();
   }
 
   /** Ask before closing or reloading the tab while a game is in progress. */

@@ -468,7 +468,8 @@ function onGamepadDisconnected(e: GamepadEvent): void {
     gamepadState.hotbarButton = null;
     stopPolling();
 
-    // Clean up any in-progress fire/run.
+    // Clean up any in-progress fire/run and a pending walk.
+    cancelWalkDelay();
     clearFire();
     clearRun();
 
@@ -504,6 +505,7 @@ function pollGamepad(): void {
 
   // ── Axis-configuration mode ─────────────────────────────────────
   if (isAxisConfigActive()) {
+    releaseSticks();
     doHandleAxisConfig(
       gp,
       gamepadState.prevButtons,
@@ -515,6 +517,7 @@ function pollGamepad(): void {
 
   // ── Button-configuration mode ───────────────────────────────────
   if (isButtonConfigActive()) {
+    releaseSticks();
     doHandleButtonConfig(gp, gamepadState.prevButtons);
     return;
   }
@@ -527,6 +530,7 @@ function pollGamepad(): void {
       gamepadState.activeProfile,
     )
   ) {
+    releaseSticks();
     return;
   }
 
@@ -545,6 +549,7 @@ function processSticks(gp: Gamepad): void {
   // While the hotbar radial-select is active, walk-stick movement is used
   // to highlight slots rather than move the player.
   if (isHotbarGamepadMode()) {
+    releaseSticks();
     const ws = gamepadState.activeProfile.walkStick;
     const wxRaw = gp.axes[ws.axisX] ?? 0;
     const wyRaw = gp.axes[ws.axisY] ?? 0;
@@ -688,6 +693,26 @@ function processSticks(gp: Gamepad): void {
     }
     gamepadState.prevWalkDir = 0;
   }
+}
+
+/**
+ * Stop the walking, running and firing started by the sticks, for when the
+ * sticks are used for something else (UI navigation, hotbar selection,
+ * configuration).  Keyboard run/fire is left alone.
+ */
+function releaseSticks(): void {
+  cancelWalkDelay();
+  if (gamepadState.prevFiring) {
+    clearFire();
+    gamepadState.prevFiring = false;
+    gamepadState.prevFireDir = 0;
+  }
+  if (gamepadState.prevRunning) {
+    clearRun();
+    gamepadState.runStopSeq = getLastNcomSeqSent();
+    gamepadState.prevRunning = false;
+  }
+  gamepadState.prevWalkDir = 0;
 }
 
 // ── Walk delay helpers ──────────────────────────────────────────────────────

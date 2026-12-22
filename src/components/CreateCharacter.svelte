@@ -146,7 +146,9 @@
   });
   /** Why the character can't be created yet, or "" if it can. */
   const ccBlocker = $derived.by(() => {
-    if (loading && availableRaces.length > 0) {
+    // Also while the race list hasn't arrived: submitting then would send a
+    // createplayer without race, class or stats.
+    if (loading) {
       return "Waiting for the character options…";
     }
     if (newCharName.trim() === "") return "Choose a name for your character.";

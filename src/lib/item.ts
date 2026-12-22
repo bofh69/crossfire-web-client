@@ -819,8 +819,11 @@ export function removeItem(op: Item | null): void {
     op.next.prev = op.prev;
   }
 
-  // Don't delete the open container from the map.
+  // Don't delete the open container from the map.  Mark it as unlinked so
+  // updateItem() puts it back when the server lists it again.
   if (cpl && cpl.container === op) {
+    op.prev = null;
+    op.next = null;
     return;
   }
 
@@ -969,6 +972,11 @@ export function updateItem(
   }
   if (!ip) {
     ip = createNewItem(env, tag);
+  } else if (env && ip.prev === null && env.inv !== ip) {
+    // The open container is kept when its list is cleared (e.g. the look
+    // window is refreshed); link it back in now that it is sent again.
+    addItem(env, ip);
+    env.invUpdated = true;
   }
   setItemValues(ip, name, weight, face, flags, anim, animspeed, nrof, type);
 

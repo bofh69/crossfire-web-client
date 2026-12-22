@@ -210,11 +210,20 @@ function buildDefaultPlayerStats(): Stats {
 }
 
 /**
+ * Reset the stats of the current character, keeping the per-connection skill
+ * names and exp table.  The server only sends stats that are not zero for a
+ * new character, so old values would otherwise remain.
+ */
+export function resetPlayerStats(): void {
+  Object.assign(playerStats, buildDefaultPlayerStats());
+}
+
+/**
  * Reset all stats-module state so a fresh session or replay can start from a
  * deterministic baseline.
  */
 export function resetStatsState(): void {
-  Object.assign(playerStats, buildDefaultPlayerStats());
+  resetPlayerStats();
   skillNames.fill("");
   skillDescriptions.fill("");
   expTable.length = 0;

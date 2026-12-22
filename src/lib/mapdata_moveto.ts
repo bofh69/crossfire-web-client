@@ -79,6 +79,21 @@ export function set_move_to(dx: number, dy: number): void {
   moveToStuckTicks = 0;
 }
 
+/**
+ * Move the destination by (`dx`, `dy`), for when the virtual map is shifted
+ * under it, so that it stays on the same map square.
+ */
+export function shift_move_to(dx: number, dy: number): void {
+  if (moveToX === 0 && moveToY === 0) {
+    return;
+  }
+  moveToX += dx;
+  moveToY += dy;
+  if (moveToLastPos !== null) {
+    moveToLastPos = { px: moveToLastPos.px + dx, py: moveToLastPos.py + dy };
+  }
+}
+
 /** Clear the current move-to destination. */
 export function clear_move_to(): void {
   moveToX = 0;

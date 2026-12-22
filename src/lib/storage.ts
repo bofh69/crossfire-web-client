@@ -61,7 +61,15 @@ let memoryStore: MemoryConfigStore | null = null;
 let migratedStore: ConfigStore | null = null;
 
 function configStore(): ConfigStore {
-  const store = memoryStore ?? localStorage;
+  let store: ConfigStore;
+  try {
+    store = memoryStore ?? localStorage;
+  } catch {
+    // Reading localStorage throws when the browser blocks site data.  Keep
+    // the settings for this visit only instead of failing to start.
+    memoryStore = new MemoryConfigStore();
+    store = memoryStore;
+  }
   if (store !== migratedStore) {
     migratedStore = store;
     migrateConfigKeys(store);

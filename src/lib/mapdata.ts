@@ -42,6 +42,7 @@ import {
   setMoveToCallbacks,
   run_move_to as runMoveToInternal,
   clear_move_to as clearMoveToInternal,
+  shift_move_to,
 } from "./mapdata_moveto";
 import {
   L,
@@ -718,11 +719,15 @@ function recenterVirtualMapView(diffX: number, diffY: number): void {
     cellLabels.clear();
     pl_pos.x = Math.floor(mapWidth / 2 - viewWidth / 2);
     pl_pos.y = Math.floor(mapHeight / 2 - viewHeight / 2);
+    // The old destination's square is no longer on the map.
+    clearMoveToInternal();
     return;
   }
 
   pl_pos.x += shiftX;
   pl_pos.y += shiftY;
+  // The move-to destination is in virtual map coordinates too.
+  shift_move_to(shiftX, shiftY);
 
   // Compute copy region.
   let srcX: number, dstX: number, lenX: number;
@@ -923,6 +928,7 @@ export function mapdata_set_size(viewx: number, viewy: number): void {
       mapdataAlloc(neededSize, neededSize);
       pl_pos.x = Math.floor(neededSize / 2) - Math.floor(viewx / 2);
       pl_pos.y = Math.floor(neededSize / 2) - Math.floor(viewy / 2);
+      clearMoveToInternal();
     }
   }
   setViewSize(viewx, viewy);
@@ -2042,6 +2048,23 @@ export function mapdata_scroll(dx: number, dy: number): void {
     for (let y = 0; y < viewHeight; y++) {
       cellFlags[ci(pl_pos.x + x, pl_pos.y + y)] =
         cellFlags[ci(pl_pos.x + x, pl_pos.y + y)]! | FLAG_NEED_UPDATE;
+    }
+  }
+
+  // Tiles leaving the view are no longer seen: turn them to fog, or they
+  // would be drawn as visible outside the server's view area.
+  const leaveW = Math.min(Math.abs(dx), viewWidth);
+  const leaveH = Math.min(Math.abs(dy), viewHeight);
+  const leaveX0 = dx > 0 ? 0 : viewWidth - leaveW;
+  const leaveY0 = dy > 0 ? 0 : viewHeight - leaveH;
+  for (let y = 0; y < viewHeight; y++) {
+    for (let x = leaveX0; x < leaveX0 + leaveW; x++) {
+      mapdataClear(x, y);
+    }
+  }
+  for (let x = 0; x < viewWidth; x++) {
+    for (let y = leaveY0; y < leaveY0 + leaveH; y++) {
+      mapdataClear(x, y);
     }
   }
 

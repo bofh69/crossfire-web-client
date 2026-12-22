@@ -82,3 +82,109 @@ describe("replay log parsing", () => {
     expect(parsed.trailingLines).toEqual(['5\tUI\t{"action":"y"}']);
   });
 });
+
+describe("default key bindings", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", fakeLocalStorage());
+  });
+
+  test("plain e examines and + / - rotate with any modifier", async () => {
+    const keys = await import("../src/lib/keys");
+    keys.keybindingsInit();
+    const bindings = keys.getBindings();
+    const find = (keysym: string, flags: number) =>
+      bindings.find((kb) => kb.keysym === keysym && kb.flags === flags);
+    expect(find("e", 0)?.command).toBe("examine");
+    expect(find("e", keys.KEYF_MOD_CTRL)?.command).toBe("examine");
+    expect(find("+", keys.KEYF_ANY)?.command).toBe("rotateshoottype");
+    expect(find("-", keys.KEYF_ANY)?.command).toBe("rotateshoottype -");
+  });
+});
+
+describe("config storage", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  test("falls back to memory when localStorage is blocked", async () => {
+    Object.defineProperty(globalThis, "localStorage", {
+      configurable: true,
+      get() {
+        throw new DOMException("blocked", "SecurityError");
+      },
+    });
+    try {
+      const storage = await import("../src/lib/storage");
+      expect(storage.loadConfig("x", 1)).toBe(1);
+      storage.saveConfig("x", 2);
+      expect(storage.loadConfig("x", 1)).toBe(2);
+    } finally {
+      delete (globalThis as { localStorage?: unknown }).localStorage;
+    }
+  });
+});
+
+describe("items", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  /** Set up the player, an open chest (10) holding 11, and a rock (12). */
+  async function setup() {
+    const items = await import("../src/lib/item");
+    const { F_OPEN } = await import("../src/lib/protocol");
+    const player = items.playerItem();
+    const map = items.mapItem();
+    items.registerPlayerTag(1);
+    const cpl = { container: null, ob: player, below: map };
+    items.setCpl(cpl as unknown as Parameters<typeof items.setCpl>[0]);
+    const chest = (flags: number) =>
+      items.updateItem(10, 0, "chest\0chests", 1000, 1, flags, 0, 0, 1, 0);
+    const rock = () =>
+      items.updateItem(12, 0, "rock\0rocks", 1000, 1, 0, 0, 0, 1, 0);
+    chest(F_OPEN);
+    items.updateItem(11, 10, "sword\0swords", 1000, 1, 0, 0, 0, 1, 0);
+    rock();
+    const tags = (env: { inv: unknown }) => {
+      const out: number[] = [];
+      for (let i = env.inv as { tag: number; next: unknown } | null; i;) {
+        out.push(i.tag);
+        i = i.next as typeof i;
+      }
+      return out;
+    };
+    return { items, player, map, cpl, chest, rock, tags, F_OPEN };
+  }
+
+  test("an open ground container survives a look refresh", async () => {
+    const { items, map, chest, rock, tags, F_OPEN } = await setup();
+    items.removeItemInventory(map); // delinv 0
+    chest(F_OPEN);
+    rock();
+    expect(tags(map)).toEqual([10, 12]);
+  });
+
+  test("upditem without a name keeps the player's name", async () => {
+    const { items, player } = await setup();
+    items.updateItem(1, 0, "Pathor\0Pathor", 0, 1, 0, 0, 0, 1, 0);
+    items.updateItem(1, 0, "", 5000, 1, 0, 0, 0, 1, 0);
+    expect(player.dName).toBe("Pathor");
+  });
+});
+
+describe("move-to destination", () => {
+  test("follows a shift of the virtual map", async () => {
+    vi.resetModules();
+    const moveto = await import("../src/lib/mapdata_moveto");
+    moveto.setMoveToCallbacks({
+      plMpos: () => ({ px: 50, py: 50 }),
+      stopRun: () => {},
+      walkDir: () => {},
+      runDir: () => {},
+    });
+    moveto.set_move_to(3, -2);
+    moveto.shift_move_to(64, -64);
+    expect([moveto.moveToX, moveto.moveToY]).toEqual([117, -16]);
+  });
+});
