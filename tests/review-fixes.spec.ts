@@ -165,6 +165,37 @@ describe("items", () => {
     expect(tags(map)).toEqual([10, 12]);
   });
 
+  test("dropping an open container keeps the inventory", async () => {
+    const { items, player, map, cpl, tags, F_OPEN } = await setup();
+    const quiver = (loc: number, flags: number) =>
+      items.updateItem(20, loc, "quiver\0quivers", 1000, 1, flags, 0, 0, 1, 0);
+    items.removeItemInventory(player);
+    quiver(1, F_OPEN);
+    items.updateItem(21, 1, "apple\0apples", 100, 1, 0, 0, 0, 1, 0);
+    items.updateItem(22, 20, "arrow\0arrows", 10, 9, 0, 0, 0, 1, 0);
+    const open = items.locateItem(20);
+    expect(cpl.container).toBe(open);
+    // Drop: the server deletes it from the inventory and lists it on the
+    // ground; then it closes.
+    items.removeItem(open);
+    quiver(0, F_OPEN);
+    expect(tags(player)).toEqual([21]);
+    expect(tags(map)).toContain(20);
+    quiver(0, 0);
+    expect(cpl.container).toBeNull();
+  });
+
+  test("moving an open container keeps its object", async () => {
+    const { items, player, map, cpl, tags, F_OPEN } = await setup();
+    items.updateItem(21, 1, "apple\0apples", 100, 1, 0, 0, 0, 1, 0);
+    const open = items.locateItem(10);
+    items.updateItem(10, 1, "chest\0chests", 1000, 1, F_OPEN, 0, 0, 1, 0);
+    expect(items.locateItem(10)).toBe(open);
+    expect(tags(map)).not.toContain(10);
+    expect(tags(player)).toEqual([21, 10]);
+    expect(cpl.container).toBe(open);
+  });
+
   test("upditem without a name keeps the player's name", async () => {
     const { items, player } = await setup();
     items.updateItem(1, 0, "Pathor\0Pathor", 0, 1, 0, 0, 0, 1, 0);

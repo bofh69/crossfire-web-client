@@ -596,6 +596,25 @@ function addItem(env: Item, op: Item): void {
   }
 }
 
+/**
+ * Take `op` out of its parent's inventory list.  Does nothing if it is not
+ * in the list, so an item can safely be unlinked twice.
+ */
+function unlinkItem(op: Item): void {
+  if (op.prev) {
+    op.prev.next = op.next;
+  } else if (op.env && op.env.inv === op) {
+    op.env.inv = op.next;
+  } else {
+    return;
+  }
+  if (op.next) {
+    op.next.prev = op.prev;
+  }
+  op.prev = null;
+  op.next = null;
+}
+
 /** Create a new item with the given `tag`, insert it into `env`. */
 function createNewItem(env: Item | null, tag: number): Item {
   const op = newItem();
@@ -810,20 +829,11 @@ export function removeItem(op: Item | null): void {
     removeItemInventory(op);
   }
 
-  if (op.prev) {
-    op.prev.next = op.next;
-  } else if (op.env) {
-    op.env.inv = op.next;
-  }
-  if (op.next) {
-    op.next.prev = op.prev;
-  }
+  unlinkItem(op);
 
-  // Don't delete the open container from the map.  Mark it as unlinked so
-  // updateItem() puts it back when the server lists it again.
+  // Don't delete the open container from the map, so updateItem() can link
+  // it back in when the server lists it again.
   if (cpl && cpl.container === op) {
-    op.prev = null;
-    op.next = null;
     return;
   }
 
@@ -967,8 +977,17 @@ export function updateItem(
   const env = locateItem(loc);
 
   if (ip && ip.env !== env) {
-    removeItem(ip);
-    ip = null;
+    if (env && cpl?.container === ip) {
+      // Keep the open container's object when it moves (e.g. it is
+      // dropped), so cpl.container still sees the update that closes it.
+      if (ip.env) ip.env.invUpdated = true;
+      unlinkItem(ip);
+      addItem(env, ip);
+      env.invUpdated = true;
+    } else {
+      removeItem(ip);
+      ip = null;
+    }
   }
   if (!ip) {
     ip = createNewItem(env, tag);

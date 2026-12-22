@@ -398,6 +398,34 @@
     }
   }
 
+  /**
+   * Move the focus to the next (or previous) control of the open menu-bar
+   * dialog, wrapping around.  Returns false if no dialog is shown.
+   */
+  function focusWithinDialog(backwards: boolean): boolean {
+    const dialogs = document.querySelectorAll<HTMLElement>(
+      ".dialog-overlay .dialog",
+    );
+    const dialog = dialogs[dialogs.length - 1];
+    if (!dialog) return false;
+    const controls = Array.from(
+      dialog.querySelectorAll<HTMLElement>(
+        "button, input, select, textarea, a[href], [tabindex]:not([tabindex='-1'])",
+      ),
+    ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
+    if (controls.length === 0) return true;
+    const active = document.activeElement as HTMLElement | null;
+    const index = active ? controls.indexOf(active) : -1;
+    const next =
+      index < 0
+        ? backwards
+          ? controls.length - 1
+          : 0
+        : (index + (backwards ? -1 : 1) + controls.length) % controls.length;
+    controls[next]!.focus();
+    return true;
+  }
+
   function resolveSequentialComponentTarget(
     panel: string | null,
     group: string | null,
@@ -635,6 +663,16 @@
     if (menuBar?.isCapturingKey()) return;
 
     if (isUiNavEnabled()) {
+      // A menu-bar dialog is modal: Tab moves between its controls and
+      // the browser handles the rest (Enter or Space on a button).
+      if (menuBar?.isDialogActive()) {
+        if (e.key === "Escape" && !e.defaultPrevented) {
+          if (menuBar.handleEscape()) e.preventDefault();
+        } else if (e.key === "Tab" && focusWithinDialog(e.shiftKey)) {
+          e.preventDefault();
+        }
+        return;
+      }
       // Let a focused text input have the keys it uses for typing (letters,
       // Space, Enter, arrows); Escape and Tab still leave it.
       if (isInputFocused() && e.key !== "Escape" && e.key !== "Tab") {
