@@ -313,7 +313,7 @@
     Gamepad
   </button>
   {#if isOpen}
-    <div class="dropdown" class:fading data-ui-nav-scope="ui-menu-gamepad">
+    <div class={["dropdown", { fading }]} data-ui-nav-scope="ui-menu-gamepad">
       {#if isGamepadConnected()}
         <button
           data-ui-nav-id="ui-menu-gamepad-bind-last"
@@ -393,7 +393,7 @@
     <div class="dialog dialog-widest">
       <p class="dialog-title">Gamepad Bindings — {getActiveProfileName()}</p>
       {#if getStickConfig()}
-        {@const sticks = getStickConfig()}
+        {const sticks = $derived(getStickConfig())}
         <p>Walk/Run stick: axes {sticks?.walk.axisX}, {sticks?.walk.axisY}</p>
         <p>Fire stick: axes {sticks?.fire.axisX}, {sticks?.fire.axisY}</p>
       {/if}

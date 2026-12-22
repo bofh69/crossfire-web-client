@@ -679,8 +679,10 @@
         <div class="mark-list">
           {#each marks as mark}
             <button
-              class:active={currentEntryIndex === mark.entryIndex}
-              class:latest-reached={latestReachedMarkEntry === mark.entryIndex}
+              class={{
+                active: currentEntryIndex === mark.entryIndex,
+                "latest-reached": latestReachedMarkEntry === mark.entryIndex,
+              }}
               onclick={() => replayToMark(mark)}
             >
               <span>{mark.label}</span>

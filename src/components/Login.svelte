@@ -492,7 +492,7 @@
           {/each}
         </div>
       {/if}
-      <div class="query-panel" class:wide={step === "createChar"}>
+      <div class={["query-panel", { wide: step === "createChar" }]}>
         <CreateCharacter
           visible={step === "createChar"}
           loginMethod={confirmedLoginMethod}

@@ -146,8 +146,7 @@
 <!-- svelte-ignore a11y_no_static_element_interactions -->
 <div
   bind:this={menuEl}
-  class="context-menu"
-  class:fading={menuFading}
+  class={["context-menu", { fading: menuFading }]}
   style:left="{adjustedX}px"
   style:top="{adjustedY}px"
   style:visibility={menuVisible ? "visible" : "hidden"}

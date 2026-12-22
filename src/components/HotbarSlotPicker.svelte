@@ -35,8 +35,7 @@
   <div class="picker-grid">
     {#each currentSlots as slot, i}
       <button
-        class="picker-cell"
-        class:occupied={slot !== null}
+        class={["picker-cell", { occupied: slot !== null }]}
         onclick={() => onSelect(i)}
         title={slot ? slot.command : `F${i + 1} (empty)`}
       >

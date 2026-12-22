@@ -20,26 +20,26 @@
     "test:storage": "vitest run tests/storage-migration.spec.ts"
   },
   "devDependencies": {
-    "@sveltejs/vite-plugin-svelte": "^7.3.1",
-    "@tsconfig/svelte": "^5.0.8",
-    "@types/node": "^24.19.2",
-    "playwright": "^1.64.1",
-    "prettier": "^3.9.10",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/node": "^24.19.5",
+    "playwright": "^1.66.1",
+    "prettier": "^3.10.3",
     "prettier-plugin-svelte": "^4.2.0",
-    "svelte": "^5.59.0",
-    "svelte-check": "^4.7.7",
+    "svelte": "^5.63.0",
+    "svelte-check": "^4.8.2",
     "typescript": "~6.0.3",
-    "vite": "^8.3.4",
+    "vite": "^8.4.5",
     "vite-plugin-singlefile": "^2.3.4",
-    "vitest": "^5.1.1",
-    "ws": "^8.22.0"
+    "vitest": "^5.1.2",
+    "ws": "^8.23.4"
   },
   "dependencies": {
-    "@fontsource/caveat": "^5.3.0",
-    "@fontsource/fira-code": "^5.3.0",
-    "@fontsource/fira-mono": "^5.3.0",
-    "@fontsource/modern-antiqua": "^5.3.0",
-    "@fontsource/noto-sans-runic": "^5.3.0",
-    "@fontsource/uncial-antiqua": "^5.3.0"
+    "@fontsource/caveat": "^5.3.1",
+    "@fontsource/fira-code": "^5.3.1",
+    "@fontsource/fira-mono": "^5.3.1",
+    "@fontsource/modern-antiqua": "^5.3.1",
+    "@fontsource/noto-sans-runic": "^5.3.1",
+    "@fontsource/uncial-antiqua": "^5.3.1"
   }
 }

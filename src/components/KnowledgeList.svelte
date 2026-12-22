@@ -131,7 +131,7 @@
 </div>
 
 {#if contextMenu}
-  {@const item = contextMenu.item}
+  {const item = $derived(contextMenu.item)}
   <ContextMenu x={contextMenu.x} y={contextMenu.y} onClose={closeContextMenu}>
     <button
       onclick={() => {

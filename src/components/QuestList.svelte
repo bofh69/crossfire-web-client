@@ -101,7 +101,7 @@
               data-ui-nav-group="quest-list"
               data-ui-nav-group-policy="vertical"
               data-ui-nav-panel="quests"
-              class:completed={node.quest.end}
+              class={{ completed: node.quest.end }}
               title={node.quest.step || undefined}
               onclick={() => showInfo(node.quest)}
             >

@@ -477,8 +477,7 @@
           type="button"
           role="radio"
           aria-checked={entry === selected}
-          class="cc-option"
-          class:selected={entry === selected}
+          class={["cc-option", { selected: entry === selected }]}
           onclick={() => select(entry.archName)}
         >
           {entry.publicName}
@@ -486,8 +485,8 @@
       {/each}
     </div>
     {#if selected}
-      {@const desc = splitDescription(selected.description)}
-      {@const bonuses = bonusList(selected)}
+      {const desc = $derived(splitDescription(selected.description))}
+      {const bonuses = $derived(bonusList(selected))}
       <div class="cc-details">
         <div class="cc-details-head">
           <span class="cc-details-name">{selected.publicName}</span>
@@ -495,9 +494,7 @@
             <span class="cc-chips">
               {#each bonuses as b}
                 <span
-                  class="cc-chip"
-                  class:pos={b.value > 0}
-                  class:neg={b.value < 0}
+                  class={["cc-chip", { pos: b.value > 0, neg: b.value < 0 }]}
                   title={statLongName(b.sn)}
                 >
                   {b.sn}
@@ -540,8 +537,7 @@
 {#if visible}
   {#if step === "form"}
     <form
-      class="login-form create-char-form"
-      class:has-choices={hasChoices}
+      class={["login-form create-char-form", { "has-choices": hasChoices }]}
       onsubmit={(e) => {
         e.preventDefault();
         handleProceedToStartingMap();
@@ -611,9 +607,10 @@
             <div class="cc-stats-head">
               <h4 class="cc-heading">Abilities</h4>
               <span
-                class="cc-points"
-                class:done={ccRemaining === 0}
-                class:over={ccRemaining < 0}
+                class={[
+                  "cc-points",
+                  { done: ccRemaining === 0, over: ccRemaining < 0 },
+                ]}
               >
                 {ccRemaining} point{ccRemaining === 1 ? "" : "s"} left
               </span>
@@ -626,9 +623,9 @@
               </span>
               <span class="stat-col-head">Total</span>
               {#each newCharStatNames as sn}
-                {@const b = bonus(sn)}
-                {@const alloc = allocOf(sn)}
-                {@const total = b + alloc}
+                {const b = $derived(bonus(sn))}
+                {const alloc = $derived(allocOf(sn))}
+                {const total = $derived(b + alloc)}
                 <span class="stat-name" title={STAT_INFO[sn]?.help}>
                   <span class="stat-long">{statLongName(sn)}</span>
                   {#if STAT_INFO[sn]}
@@ -656,10 +653,10 @@
                     +
                   </button>
                 </span>
-                <span class="stat-bonus" class:pos={b > 0} class:neg={b < 0}>
+                <span class={["stat-bonus", { pos: b > 0, neg: b < 0 }]}>
                   {formatBonus(b)}
                 </span>
-                <span class="stat-total" class:bad={total < MIN_STAT_TOTAL}>
+                <span class={["stat-total", { bad: total < MIN_STAT_TOTAL }]}>
                   <span class="stat-total-val">{total}</span>
                   <span class="stat-bar">
                     <span
@@ -730,8 +727,7 @@
             type="button"
             role="radio"
             aria-checked={i === selectedStartingMapIdx}
-            class="cc-map"
-            class:selected={i === selectedStartingMapIdx}
+            class={["cc-map", { selected: i === selectedStartingMapIdx }]}
             onclick={() => (selectedStartingMapIdx = i)}
           >
             <span class="cc-map-name">{map.publicName}</span>
