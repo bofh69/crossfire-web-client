@@ -34,6 +34,7 @@
   import { onMount } from "svelte";
   import { gameEvents } from "../lib/events";
   import { EPORT } from "../lib/protocol";
+  import AboutDialog from "./AboutDialog.svelte";
   import AccountLogin from "./AccountLogin.svelte";
   import AddExistingCharacter from "./AddExistingCharacter.svelte";
   import CharacterList from "./CharacterList.svelte";
@@ -123,6 +124,7 @@
   // When initialCharacters is provided we're returning from gameplay with the
   // socket still open, so start in the "connected" state.
   let connected = $state(initChars !== null);
+  let showAbout = $state(false);
   let connecting = $state(false);
   let errorMessage = $state("");
   const query = new ServerQuery();
@@ -249,6 +251,13 @@
   });
 
   function handleYesNoKeydown(e: KeyboardEvent) {
+    if (showAbout) {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        showAbout = false;
+      }
+      return;
+    }
     if (query.handleYesNoKey(e)) {
       e.preventDefault();
       checkLoginComplete();
@@ -402,13 +411,16 @@
 
 {#if !connected}
   <a
-    class="github-ribbon"
+    class="ribbon github-ribbon"
     href="https://github.com/bofh69/crossfire-web-client"
     target="_blank"
     rel="noopener noreferrer"
   >
     Fork me
   </a>
+  <button class="ribbon about-ribbon" onclick={() => (showAbout = true)}>
+    About
+  </button>
 {/if}
 
 <div class="login-container">
@@ -537,6 +549,10 @@
   {/if}
 </div>
 
+{#if showAbout}
+  <AboutDialog onClose={() => (showAbout = false)} />
+{/if}
+
 <style>
   .login-container {
     display: flex;
@@ -642,10 +658,9 @@
     margin: 0 auto;
   }
 
-  .github-ribbon {
+  /* A corner band; .github-ribbon and .about-ribbon place it. */
+  .ribbon {
     position: fixed;
-    top: 0.5rem;
-    right: -4.5rem;
     z-index: 100;
     display: block;
     width: 12rem;
@@ -661,7 +676,23 @@
     transition: background 0.2s;
   }
 
-  .github-ribbon:hover {
+  .github-ribbon {
+    top: 0.5rem;
+    right: -4.5rem;
+  }
+
+  /* A button, since it opens a dialog, so reset what buttons add. */
+  .about-ribbon {
+    bottom: 0.5rem;
+    left: -4.5rem;
+    border: none;
+    border-radius: 0;
+    font-family: inherit;
+    line-height: inherit;
+    cursor: pointer;
+  }
+
+  .ribbon:hover {
     background: #9a8a6a;
   }
 

@@ -7,6 +7,7 @@
   import { clientTour } from "../../lib/client_tour.svelte";
   import { gameEvents } from "../../lib/events";
   import { type HiscoreRow, parseHiscoreRows } from "../../lib/markup";
+  import AboutDialog from "../AboutDialog.svelte";
 
   interface Props {
     fading: boolean;
@@ -161,101 +162,7 @@
 </div>
 
 {#if showAboutDialog}
-  <div class="dialog-overlay">
-    <div class="dialog dialog-wide">
-      <p class="dialog-title">About Crossfire Web Client</p>
-      <p>
-        A web-based client for <a
-          href="http://crossfire.real-time.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Crossfire
-        </a>, the cooperative multi-player graphical RPG and adventure game.
-      </p>
-      <p>
-        This client is based on the original
-        <a
-          href="http://crossfire.real-time.com/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Crossfire GTK client
-        </a>
-        and reimplemented for the browser.
-      </p>
-      <p>
-        Source code is available on
-        <a
-          href="https://github.com/bofh69/crossfire-web-client"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          GitHub
-        </a>.
-      </p>
-      <p class="dialog-credits">
-        Built with
-        <a href="https://svelte.dev/" target="_blank" rel="noopener noreferrer">
-          Svelte
-        </a>,
-        <a href="https://vite.dev/" target="_blank" rel="noopener noreferrer">
-          Vite
-        </a>, and
-        <a
-          href="https://www.typescriptlang.org/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          TypeScript
-        </a>.
-      </p>
-      <p>
-        The font used is Modern Antiqua. Copyright (c) 2011, wmk69,
-        (wmk69@o2.pl), with Reserved Font Names 'ModernAntiqua' and 'Modern
-        Antiqua'.
-      </p>
-      <p>
-        Other bundled fonts used by the client include Caveat, Fira Code, Fira
-        Mono, Noto Sans Runic, and Uncial Antiqua.
-      </p>
-      <p>
-        These fonts are distributed via Fontsource and licensed under the SIL
-        Open Font License, Version 1.1.
-      </p>
-      <p>
-        This license is available with a FAQ at:
-        <a href="http://scripts.sil.org/OFL">OFL</a>.
-      </p>
-      <p>
-        Gamepad button images are from
-        <a
-          href="https://kenney.nl/assets/input-prompts"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          Input Prompts
-        </a>
-        by Kenney (<a
-          href="https://www.kenney.nl/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          www.kenney.nl
-        </a>), licensed under
-        <a
-          href="https://creativecommons.org/publicdomain/zero/1.0/"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          CC0
-        </a>.
-      </p>
-      <div class="dialog-buttons">
-        <button onclick={closeAbout}>Close</button>
-      </div>
-    </div>
-  </div>
+  <AboutDialog onClose={closeAbout} />
 {/if}
 
 {#if showHelpDialog}

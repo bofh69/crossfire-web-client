@@ -1,6 +1,7 @@
 import path from "node:path";
 import { defineConfig } from "vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
+import { dependencies } from "./vite-plugin-dependencies.ts";
 
 // https://vite.dev/config/
 export default defineConfig(() => {
@@ -13,7 +14,7 @@ export default defineConfig(() => {
   const buildTime = `${yy}${mm}${dd}-${hh}:${min}`;
 
   return {
-    plugins: [svelte()],
+    plugins: [dependencies(), svelte()],
     define: {
       __BUILD_TIME__: JSON.stringify(buildTime),
     },
