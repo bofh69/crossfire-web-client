@@ -173,6 +173,14 @@
     ),
   );
   let weightLimit = $state(playerStats.weightLimit / 1000);
+  let itemPower = $state(playerStats.itemPower);
+  let overload = $state(playerStats.overload);
+  let weightTitle = $derived.by(() => {
+    if (weightLimit <= 0) return "Total carried weight";
+    const carrying = `Carrying ${formatWeight(totalInventoryWeight)}, weight limit ${formatWeight(weightLimit)}`;
+    if (overload <= 0) return carrying;
+    return `${carrying}. Overloaded ${Math.round(overload * 100)}%, which slows you down`;
+  });
 
   /** Key used to persist filters for a given character name. */
   function filtersKey(charName: string): string {
@@ -361,6 +369,8 @@
         itemCount = getCpl()?.count ?? 0;
       }),
       gameEvents.on("statsUpdate", () => {
+        itemPower = playerStats.itemPower;
+        overload = playerStats.overload;
         weightLimit = playerStats.weightLimit / 1000;
       }),
       gameEvents.on("uiNavTargetChanged", (targetId) => {
@@ -598,17 +608,16 @@
       data-ui-nav-id="ui-panel-inventory"
       data-ui-nav-panel="inventory"
     >
-      <span>
-        Inventory ({filteredPlayerItems.length}{invFilters.size > 0
-          ? `/${playerItems.length}`
-          : ""})
+      <span title="Total item power of your applied items">
+        Inventory ({itemPower} pow)
       </span>
       <span class="inv-header-right">
         <span
-          class="inv-total-weight"
-          title={weightLimit > 0
-            ? `Carrying ${formatWeight(totalInventoryWeight)}, weight limit ${formatWeight(weightLimit)}`
-            : "Total carried weight"}
+          class={[
+            "inv-total-weight",
+            { overloaded: overload > 0, "fully-loaded": overload >= 1 },
+          ]}
+          title={weightTitle}
         >
           {formatWeight(totalInventoryWeight)}
         </span>
@@ -952,6 +961,15 @@
     color: var(--text-dim);
     font-size: 0.72rem;
     font-weight: normal;
+  }
+
+  .inv-total-weight.overloaded {
+    color: #ffcc66;
+  }
+
+  .inv-total-weight.fully-loaded {
+    color: var(--danger-text);
+    font-weight: bold;
   }
 
   .item-list {

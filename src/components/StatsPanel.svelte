@@ -5,6 +5,16 @@
   import { gameEvents } from "../lib/events";
   import { MAX_FOOD } from "../lib/constants";
   import {
+    CF_BLIND,
+    CF_CONFUSED,
+    CF_DISEASED,
+    CF_HOSTILE,
+    CF_NOT_PERFECT,
+    CF_PARALYZED,
+    CF_POISONED,
+    CF_STEALTHY,
+    CF_WIZARD,
+    CF_XRAY,
     MSG_TYPE_CLIENT,
     MSG_TYPE_CLIENT_NOTICE,
     NDI_RED,
@@ -49,6 +59,9 @@
     golemHp: 0,
     golemMaxhp: 0,
     god: "",
+    characterFlags: 0,
+    itemPower: 0,
+    overload: 0,
     range: "",
     title: "",
     raceStr: 0,
@@ -73,6 +86,70 @@
     appliedCha: 0,
     appliedPow: 0,
   });
+
+  /** Character flags shown below the bars, in display order. */
+  const CHARACTER_FLAGS: {
+    bit: number;
+    label: string;
+    hint: string;
+    bad: boolean;
+  }[] = [
+    {
+      bit: CF_PARALYZED,
+      label: "Paralyzed",
+      hint: "You can't move",
+      bad: true,
+    },
+    {
+      bit: CF_CONFUSED,
+      label: "Confused",
+      hint: "You move randomly",
+      bad: true,
+    },
+    { bit: CF_BLIND, label: "Blind", hint: "You can't see", bad: true },
+    {
+      bit: CF_POISONED,
+      label: "Poisoned",
+      hint: "Poison hurts you",
+      bad: true,
+    },
+    {
+      bit: CF_DISEASED,
+      label: "Diseased",
+      hint: "You have a disease",
+      bad: true,
+    },
+    {
+      bit: CF_HOSTILE,
+      label: "Hostile",
+      hint: "You can attack peaceful creatures",
+      bad: false,
+    },
+    {
+      bit: CF_STEALTHY,
+      label: "Stealthy",
+      hint: "Monsters notice you less",
+      bad: false,
+    },
+    {
+      bit: CF_XRAY,
+      label: "X-ray",
+      hint: "You can see through walls",
+      bad: false,
+    },
+    {
+      bit: CF_NOT_PERFECT,
+      label: "Not perfect",
+      hint: "Improvement potions can still raise your stats",
+      bad: false,
+    },
+    {
+      bit: CF_WIZARD,
+      label: "DM",
+      hint: "You are the Dungeon Master",
+      bad: false,
+    },
+  ];
 
   /** Whether a low-HP / low-food warning was given and not yet re-armed. */
   let hpWarned = false;
@@ -141,6 +218,9 @@
   // expTable is a plain array mutated on login; re-evaluated whenever stats updates.
   let expPercent = $derived(expBarPercent(stats.exp, stats.level));
   let god = $derived(worshippedGod(stats));
+  let activeFlags = $derived(
+    CHARACTER_FLAGS.filter((f) => (stats.characterFlags & f.bit) !== 0),
+  );
 </script>
 
 <div class="stats-panel">
@@ -193,6 +273,15 @@
       </div>
       <span class="bar-value">{stats.food}</span>
     </div>
+    {#if activeFlags.length > 0}
+      <div class="char-flags">
+        {#each activeFlags as flag (flag.bit)}
+          <span class={["char-flag", { bad: flag.bad }]} title={flag.hint}>
+            {flag.label}
+          </span>
+        {/each}
+      </div>
+    {/if}
   </div>
 
   <div class="attributes">
@@ -329,6 +418,20 @@
     text-align: right;
     font-size: 0.75rem;
     color: #aaa;
+  }
+
+  .char-flags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+    /* Line up with the bar tracks: label width plus gap. */
+    padding-left: calc(40px + 0.4rem);
+    font-size: 0.68rem;
+    color: var(--text-dim);
+  }
+
+  .char-flag.bad {
+    color: var(--danger-text);
   }
 
   .attributes {

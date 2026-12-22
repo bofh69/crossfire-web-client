@@ -64,6 +64,7 @@ import {
   CS_STAT_GOD_NAME,
   CS_STAT_ITEM_POWER,
   CS_STAT_OVERLOAD,
+  FLOAT_MULTI,
   type Stats,
 } from "./protocol.js";
 import { BinaryReader } from "./binary_reader.js";
@@ -106,6 +107,9 @@ export const playerStats: Stats = {
   golemHp: 0,
   golemMaxhp: 0,
   god: "",
+  characterFlags: 0,
+  itemPower: 0,
+  overload: 0,
   range: "",
   title: "",
   raceStr: 0,
@@ -189,6 +193,9 @@ function buildDefaultPlayerStats(): Stats {
     golemHp: 0,
     golemMaxhp: 0,
     god: "",
+    characterFlags: 0,
+    itemPower: 0,
+    overload: 0,
     range: "",
     title: "",
     raceStr: 0,
@@ -436,13 +443,14 @@ export function StatsCmd(data: DataView, len: number): void {
         playerStats.god = reader.readString(glen);
         break;
       }
-      // Sent with the god name, but not shown yet; read to skip them.
       case CS_STAT_CHARACTER_FLAGS:
+        playerStats.characterFlags = reader.readInt32();
+        break;
       case CS_STAT_OVERLOAD:
-        reader.readInt32();
+        playerStats.overload = reader.readInt32() / FLOAT_MULTI;
         break;
       case CS_STAT_ITEM_POWER:
-        reader.readInt16();
+        playerStats.itemPower = reader.readInt16();
         break;
       default:
         if (stat >= CS_STAT_RESIST_START && stat <= CS_STAT_RESIST_END) {
