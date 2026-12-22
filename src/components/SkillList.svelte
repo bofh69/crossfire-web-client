@@ -5,6 +5,7 @@
     playerStats,
     expBarPercent,
     skillDescriptions,
+    worshippedGod,
   } from "../lib/commands";
   import type { Stats } from "../lib/protocol";
   import { extendedCommand } from "../lib/p_cmd";
@@ -30,6 +31,7 @@
     y: number;
   } | null>(null);
   let showSlotPicker = $state(false);
+  let god = $state("");
 
   function updateSkills(stats: Stats) {
     const entries: SkillEntry[] = [];
@@ -45,6 +47,7 @@
       }
     }
     skills = entries.sort((a, b) => a.name.localeCompare(b.name));
+    god = worshippedGod(stats);
   }
 
   // Initialize with whatever data has already arrived before this component mounted.
@@ -159,6 +162,9 @@
       </table>
     {/if}
   </div>
+  {#if god}
+    <p class="god">You worship {god}</p>
+  {/if}
 </div>
 
 {#if contextMenu}
@@ -202,6 +208,14 @@
   .skills-scroll {
     flex: 1;
     overflow-y: auto;
+  }
+
+  .god {
+    margin: 0;
+    padding: 0.3rem 0.5rem;
+    border-top: 1px solid var(--border);
+    color: var(--text-warm);
+    font-size: 0.75rem;
   }
 
   .empty {

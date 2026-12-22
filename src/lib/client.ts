@@ -274,7 +274,7 @@ export function clientNegotiate(): void {
   csocket.sendString(
     `setup map2cmd 1 tick ${ticks} sound2 ${sound} darkness ${darkness} ` +
       `spellmon 1 spellmon 2 faceset ${faceset} facecache ${cache} ` +
-      `want_pickup 1 newmapcmd 1 extendedTextInfos 1 extended_stats 1 notifications 2 ` +
+      `want_pickup 1 newmapcmd 1 extendedTextInfos 1 extended_stats 1 notifications 3 ` +
       `loginmethod ${wantConfig.loginMethod}`,
   );
 

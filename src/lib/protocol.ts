@@ -67,6 +67,12 @@ export const CS_STAT_APPLIED_POW = 52;
 export const CS_STAT_GOLEM_HP = 53;
 export const CS_STAT_GOLEM_MAXHP = 54;
 
+// Extra stats (only sent when notifications 3 is negotiated)
+export const CS_STAT_CHARACTER_FLAGS = 55;
+export const CS_STAT_GOD_NAME = 56;
+export const CS_STAT_OVERLOAD = 57;
+export const CS_STAT_ITEM_POWER = 58;
+
 // Resistances
 export const CS_STAT_RESIST_START = 100;
 export const CS_STAT_RESIST_END = 117;
@@ -92,6 +98,23 @@ export const CS_STAT_RES_BLIND = 117;
 // Skill info
 export const CS_STAT_SKILLINFO = 140;
 export const CS_NUM_SKILLS = 50;
+
+// ──────────────────────────────────────────────────────────────────────────────
+// Character flags (CF_*), the bits of CS_STAT_CHARACTER_FLAGS
+// ──────────────────────────────────────────────────────────────────────────────
+
+export const CF_CONFUSED = 0x01;
+export const CF_POISONED = 0x02;
+export const CF_BLIND = 0x04;
+export const CF_XRAY = 0x08;
+export const CF_DISEASED = 0x10;
+/** The character can still gain from improvement potions. */
+export const CF_NOT_PERFECT = 0x20;
+export const CF_HOSTILE = 0x40;
+export const CF_STEALTHY = 0x80;
+export const CF_PARALYZED = 0x0100;
+/** The player is a DM. */
+export const CF_WIZARD = 0x0200;
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Fire/run state flags (SF_*)
@@ -613,6 +636,14 @@ export interface Stats {
   golemMaxhp: number;
   range: string;
   title: string;
+  /** Name of the god the character worships, or "none". */
+  god: string;
+  /** Bitmask of CF_* character flags. */
+  characterFlags: number;
+  /** Total item power of the applied items. */
+  itemPower: number;
+  /** How overloaded the character is, from 0 (not at all) to 1 (fully). */
+  overload: number;
   // Extended stats (only sent when extended_stats 1 is negotiated)
   raceStr: number;
   raceInt: number;
