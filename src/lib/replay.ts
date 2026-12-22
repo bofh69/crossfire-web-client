@@ -110,7 +110,9 @@ function parseConvertedReplayLine(
   if (!line.trim()) {
     return null;
   }
-  const match = /^(\d+)\s+(TX|RX|MARK|KEY|UI)(?:\s(.*))?$/.exec(line);
+  // "s": let "." match U+2028 and U+2029, which JSON.stringify leaves
+  // unescaped in KEY and UI lines.
+  const match = /^(\d+)\s+(TX|RX|MARK|KEY|UI)(?:\s(.*))?$/s.exec(line);
   if (!match) {
     throw new Error(`Line ${lineNumber}: unsupported replay format`);
   }
@@ -302,7 +304,7 @@ function tryExtractConfigSnapshot(
       jsonText = parts.slice(2).join("\t");
     } else {
       // Converted format: timestamp UI {cstring-encoded-json}
-      const match = /^\d+\s+UI\s+(.*)$/.exec(line);
+      const match = /^\d+\s+UI\s+(.*)$/s.exec(line);
       if (!match) return null;
       const bytes = parseCString(match[1]!, lineNumber);
       jsonText = textDecoder.decode(bytes);

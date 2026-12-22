@@ -1,5 +1,6 @@
 import { readFileSync } from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, test, beforeAll } from "vitest";
 import type { ReplayMapdataSnapshot } from "../../src/lib/replay_mapdata_state";
 
@@ -11,7 +12,8 @@ interface ReplayMapdataTestCase {
 }
 
 const rootDir = path.resolve(
-  path.dirname(new URL(import.meta.url).pathname),
+  // fileURLToPath decodes the path, e.g. %20 for a space.
+  path.dirname(fileURLToPath(import.meta.url)),
   "../..",
 );
 const testConfigPath = path.join(rootDir, "tests/replay-mapdata/tests.json");

@@ -22,7 +22,8 @@ Optional:
   --tx-timeout-ms <n>            Wait timeout for each TX match (default: 5000)
   --tx-continue-delay-ms <n>     Delay after TX timeout/match (default: 120)
   --ws-port <n>                  Replay WebSocket server port (default: 13390)
-  --vite-port <n>                Vite dev server port (default: 4173)
+  --vite-port <n>                Vite dev server port (default: 13391)
+  --connect-timeout-ms <n>       Wait for the client to connect (default: 30000)
   --host <host>                  Host for Vite and replay WS server (default: 127.0.0.1)
   --headless <true|false>        Run browser headless (default: true)
   --help                         Show this help message
@@ -39,7 +40,9 @@ function parseArgs(argv) {
     txTimeoutMs: 5000,
     txContinueDelayMs: 120,
     wsPort: 13390,
-    vitePort: 4173,
+    // Not 4173, which `vite preview` uses.
+    vitePort: 13391,
+    connectTimeoutMs: 30000,
     host: "127.0.0.1",
     headless: true,
   };
@@ -75,6 +78,9 @@ function parseArgs(argv) {
       i++;
     } else if (arg === "--vite-port") {
       opts.vitePort = requireInt(arg, next);
+      i++;
+    } else if (arg === "--connect-timeout-ms") {
+      opts.connectTimeoutMs = requireInt(arg, next);
       i++;
     } else if (arg === "--host") {
       opts.host = requireValue(arg, next);
@@ -184,7 +190,9 @@ function parseCompactReplayLine(line, lineNumber) {
 }
 
 function parseConvertedReplayLine(line, lineNumber) {
-  const match = /^(\d+)\s+(TX|RX|MARK|KEY|UI)(?:\s(.*))?$/.exec(line);
+  // "s": let "." match U+2028 and U+2029, which JSON.stringify leaves
+  // unescaped in KEY and UI lines.
+  const match = /^(\d+)\s+(TX|RX|MARK|KEY|UI)(?:\s(.*))?$/s.exec(line);
   if (!match) {
     throw new Error(`Line ${lineNumber}: unsupported replay line`);
   }
@@ -374,6 +382,9 @@ function delay(ms) {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Most unmatched client messages kept; older ones are dropped. */
+const MAX_QUEUED_MESSAGES = 1000;
+
 class MessageQueue {
   constructor() {
     this.items = [];
@@ -382,13 +393,26 @@ class MessageQueue {
 
   push(item) {
     this.items.push(item);
+    if (this.items.length > MAX_QUEUED_MESSAGES) {
+      this.items.splice(0, this.items.length - MAX_QUEUED_MESSAGES);
+    }
     this.pump();
+  }
+
+  /**
+   * Remove and return the item at `index`.  The client sends in the order
+   * the log was recorded, so older unmatched items were not part of the
+   * recording at this point: drop them, so a later wait cannot match one
+   * of them instead of the message the client is about to send.
+   */
+  take(index) {
+    return this.items.splice(0, index + 1)[index];
   }
 
   async waitForMatch(predicate, timeoutMs) {
     const immediateIndex = this.items.findIndex(predicate);
     if (immediateIndex >= 0) {
-      return this.items.splice(immediateIndex, 1)[0];
+      return this.take(immediateIndex);
     }
     return new Promise((resolve) => {
       const waiter = { predicate, resolve };
@@ -412,7 +436,7 @@ class MessageQueue {
       if (itemIdx < 0) {
         continue;
       }
-      const item = this.items.splice(itemIdx, 1)[0];
+      const item = this.take(itemIdx);
       this.waiters.splice(i, 1);
       clearTimeout(waiter.timeout);
       waiter.resolve(item);
@@ -1005,7 +1029,19 @@ async function main() {
     console.log(
       `[replay] Waiting for client to connect to ws://${opts.host}:${opts.wsPort} ...`,
     );
-    await wsConnected;
+    let connectTimer;
+    const connected = await Promise.race([
+      wsConnected.then(() => true),
+      new Promise((resolve) => {
+        connectTimer = setTimeout(() => resolve(false), opts.connectTimeoutMs);
+      }),
+    ]);
+    clearTimeout(connectTimer);
+    if (!connected) {
+      throw new Error(
+        `the client did not connect within ${opts.connectTimeoutMs}ms`,
+      );
+    }
     console.log(
       `[replay] client connected to ws://${opts.host}:${opts.wsPort}`,
     );

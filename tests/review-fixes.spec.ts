@@ -373,3 +373,17 @@ describe("saved settings", () => {
     ).toBe("examine");
   });
 });
+
+describe("replay logs", () => {
+  test("a KEY or UI line with U+2028 still loads", async () => {
+    const { parseReplayLogFile } = await import("../src/lib/replay");
+    const text = [
+      `10\tKEY\t${JSON.stringify({ key: "a b", event: "press" })}`,
+      `20\tUI\t${JSON.stringify({ action: "click", target: "x y" })}`,
+      `30\tMARK\t${JSON.stringify("mark")}`,
+    ].join("\n");
+    const result = parseReplayLogFile(text);
+    expect(result.marks.map((m) => m.label)).toEqual(["mark"]);
+    expect(result.entries[0]!.precedingLines).toHaveLength(2);
+  });
+});
