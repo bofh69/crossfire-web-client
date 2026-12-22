@@ -49,8 +49,7 @@ let repeatPendingSeq = -1;
 let lastNcomAcked = -1;
 /**
  * The sequence number embedded in the most recently sent ncom packet.
- * Set inside sendCommand so recordRepeatSend() can read it reliably,
- * before csocket.send() increments commandSent a second time.
+ * Set inside sendCommand so recordRepeatSend() can read it.
  */
 let lastNcomSeqSent = -1;
 
@@ -241,7 +240,9 @@ export function sendCommand(
     return 0;
   }
 
-  const commdiff = (csocket.commandSent - csocket.commandReceived + 256) % 256;
+  // Commands sent that the server has not acknowledged (comc) yet.
+  const commdiff =
+    (csocket.commandSent - csocket.commandReceived + COMMAND_MAX) % COMMAND_MAX;
 
   // Drop duplicate commands when the command window is full.
   if (commdiff > useConfig.cWindow && !mustSend && command === lastCommand) {
@@ -327,6 +328,7 @@ export function isNcomAcked(seq: number): boolean {
  */
 export function notifyNcomAck(seq: number): void {
   lastNcomAcked = seq;
+  if (csocket) csocket.commandReceived = seq;
 }
 
 /**

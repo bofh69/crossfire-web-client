@@ -173,9 +173,9 @@ export class CrossfireSocket {
   csVersion: number = VERSION_CS;
   /** Accepted server→client protocol version. */
   scVersion: number = VERSION_SC;
-  /** Number of commands sent to the server. */
+  /** Sequence number of the last ncom command sent to the server. */
   commandSent: number = 0;
-  /** Number of commands received from the server. */
+  /** Sequence number of the last ncom the server acknowledged (comc). */
   commandReceived: number = 0;
   /** Human-readable server name / identifier. */
   serverName: string = "";
@@ -269,7 +269,6 @@ export class CrossfireSocket {
     this.lastSentAt = Date.now();
     this.ws.send(data);
     recordOutgoingWebSocketPayload(shown);
-    this.commandSent++;
   }
 
   /**
@@ -294,7 +293,6 @@ export class CrossfireSocket {
     recordOutgoingWebSocketPayload(
       redacted === undefined ? encoded : textEncoder.encode(redacted),
     );
-    this.commandSent++;
   }
 
   // -----------------------------------------------------------------------
@@ -302,8 +300,6 @@ export class CrossfireSocket {
   // -----------------------------------------------------------------------
 
   private handleMessage(ev: MessageEvent): void {
-    this.commandReceived++;
-
     let payload: Uint8Array;
     if (ev.data instanceof ArrayBuffer) {
       payload = new Uint8Array(ev.data);
@@ -325,7 +321,7 @@ export class CrossfireSocket {
       LOG(
         LogLevel.Warning,
         "perf:ws",
-        `onPacket callback took ${elapsed.toFixed(1)}ms for ${payload.length}B message (#${this.commandReceived})`,
+        `onPacket callback took ${elapsed.toFixed(1)}ms for ${payload.length}B message`,
       );
     }
   }

@@ -27,6 +27,7 @@ import {
 } from "./mapdata.js";
 import { mapdata_apply_magicmap } from "./mapdata_magicmap.js";
 import { mapdata_restore_fog, mapdata_save_fog } from "./mapdata_fog.js";
+import { setSpellmonLevel } from "./cmd_items.js";
 import { animations } from "./item.js";
 import { addSmooth, setCurrentFaceset } from "./image.js";
 import { useConfig, getCpl } from "./init.js";
@@ -281,6 +282,8 @@ export function SetupCmd(data: string): void {
       if (!isNaN(method)) {
         gameEvents.emit("loginMethodConfirmed", method);
       }
+    } else if (key === "spellmon") {
+      setSpellmonLevel(value);
     } else if (key === "faceset" && value !== "FALSE") {
       const faceset = parseInt(value, 10);
       if (!isNaN(faceset)) {

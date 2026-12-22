@@ -221,12 +221,26 @@ export function importConfigBackup(rawData: unknown): void {
   }
 
   const store = configStore();
-  for (const key of prefixedStorageKeys()) {
-    store.removeItem(key);
+  // Keep the current settings so they can be put back if the backup cannot
+  // be written, e.g. when the storage quota is exceeded.
+  const old = new Map<string, string>();
+  for (const key of prefixedStorageKeys(store)) {
+    const raw = store.getItem(key);
+    if (raw !== null) old.set(key, raw);
   }
+  const removeAll = (): void => {
+    for (const key of prefixedStorageKeys(store)) store.removeItem(key);
+  };
 
-  for (const [key, value] of Object.entries(rawData.values)) {
-    store.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+  removeAll();
+  try {
+    for (const [key, value] of Object.entries(rawData.values)) {
+      store.setItem(STORAGE_PREFIX + key, JSON.stringify(value));
+    }
+  } catch (e) {
+    removeAll();
+    for (const [key, raw] of old) store.setItem(key, raw);
+    throw e;
   }
   // Backups from older versions use the old key names.
   migrateConfigKeys(store);

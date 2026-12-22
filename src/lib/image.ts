@@ -664,10 +664,8 @@ function applyFacePngBytes(pnum: number, pngBytes: Uint8Array): void {
   if (oldUrl) {
     URL.revokeObjectURL(oldUrl);
   }
-  const oldBitmap = faceBitmaps.get(pnum);
-  if (oldBitmap) {
-    oldBitmap.close();
-  }
+  // Keep drawing the old bitmap until the new one is decoded; the decode
+  // closes it then.  Closing it now would make drawing it throw.
 
   // Copy into a plain ArrayBuffer to satisfy Blob's type constraints.
   const buffer = new ArrayBuffer(pngBytes.byteLength);

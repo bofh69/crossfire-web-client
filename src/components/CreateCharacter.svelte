@@ -7,6 +7,7 @@
    */
   import { onMount } from "svelte";
   import {
+    checkLoginFieldLengths,
     getAccountPassword,
     sendCreatePlayer,
     sendRequestInfo,
@@ -302,6 +303,11 @@
       return;
     }
     const password = getAccountPassword();
+    const tooLong = checkLoginFieldLengths(name, password);
+    if (tooLong) {
+      onError(tooLong);
+      return;
+    }
     if (loginMethod >= 2 && selectedRace && selectedClass) {
       const race = selectedRace;
       const cls = selectedClass;

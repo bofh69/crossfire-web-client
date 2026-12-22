@@ -932,6 +932,9 @@ export function mapdata_set_size(viewx: number, viewy: number): void {
     }
   }
   setViewSize(viewx, viewy);
+  // Moving pl_pos for a bigger view can bring it too close to the edge of
+  // the virtual map for big faces; shift the map back into range.
+  if (mapWidth > 0) recenterVirtualMapView(0, 0);
 }
 
 /** Deallocate all map data. */
@@ -2133,6 +2136,7 @@ export function mapdata_newmap(): void {
   tailSizeX.fill(0);
   tailSizeY.fill(0);
   smooth.fill(0);
+  layerUpdatedAfterClear.fill(0);
   cellLabels.clear();
 
   // Clear bigfaces.

@@ -206,6 +206,19 @@ export function DeleteInventoryCmd(data: string): void {
   gameEvents.emit("playerUpdate");
 }
 
+/** The spellmon level the server agreed to: 2 adds usage and requirements. */
+let spellmonLevel = 1;
+
+/**
+ * Record the server's answer to `setup spellmon`; the client asks for 1 and
+ * then 2, so the last value accepted is the one in use.
+ *
+ * @param value The setup reply value ("1", "2" or "FALSE").
+ */
+export function setSpellmonLevel(value: string): void {
+  if (value === "1" || value === "2") spellmonLevel = Number(value);
+}
+
 export function AddspellCmd(data: DataView, len: number): void {
   const reader = new BinaryReader(data, len);
   let hotbarChanged = false;
@@ -224,16 +237,14 @@ export function AddspellCmd(data: DataView, len: number): void {
     const msgLen = reader.readInt16();
     const message = reader.readString(msgLen);
 
-    // spellmon 2 extension fields (always present: client requests spellmon 2).
+    // spellmon 2 extension fields, only sent when the server accepted it.
     // usage: 1 byte (SPELL_USAGE_*); requirements: 1-byte length + string
     let usage = 0;
     let requirements = "";
-    if (reader.remaining > 0) {
+    if (spellmonLevel >= 2) {
       usage = reader.readUint8();
-      if (reader.remaining > 0) {
-        const reqLen = reader.readUint8();
-        requirements = reader.readString(reqLen);
-      }
+      const reqLen = reader.readUint8();
+      requirements = reader.readString(reqLen);
     }
 
     const spell: Spell = {

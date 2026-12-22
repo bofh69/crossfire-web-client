@@ -287,7 +287,10 @@ function normaliseMappings(
 ): ButtonMapping[] {
   const seen = new Set<ButtonId>();
   const result: ButtonMapping[] = [];
+  // Saved settings may come from an old version or an edited backup.
+  if (!Array.isArray(mappings)) return result;
   for (const m of mappings) {
+    if (!m || typeof m !== "object" || typeof m.command !== "string") continue;
     const button = normaliseButtonId(m.button, gamepadState.standardMapping);
     if (button === null || seen.has(button)) continue;
     seen.add(button);
@@ -368,6 +371,23 @@ function loadControllerConfig<T>(
   return loadConfig<T | null>(keyFor(gamepadState.legacyControllerKey), null);
 }
 
+/** True if `v` has the fields of a {@link StickAxes}. */
+function isStickAxes(v: unknown): v is StickAxes {
+  if (!v || typeof v !== "object") return false;
+  const s = v as Record<string, unknown>;
+  return (
+    typeof s.axisX === "number" &&
+    typeof s.axisY === "number" &&
+    typeof s.invertX === "boolean" &&
+    typeof s.invertY === "boolean"
+  );
+}
+
+/** Return `v` if it is a number, otherwise `fallback`. */
+function numberOr(v: unknown, fallback: number): number {
+  return typeof v === "number" && Number.isFinite(v) ? v : fallback;
+}
+
 function loadSavedConfig(): SavedGamepadConfig | null {
   return loadControllerConfig<SavedGamepadConfig>(
     (key) => STORAGE_KEY_PREFIX + key,
@@ -418,12 +438,19 @@ function onGamepadConnected(e: GamepadEvent): void {
   // matching built-in profile.
   const saved = loadSavedConfig();
   const profile = findProfileForGamepad(gp.id, gamepadState.standardMapping);
-  if (saved) {
-    profile.walkStick = saved.walkStick;
-    profile.fireStick = saved.fireStick;
-    profile.walkThreshold = saved.walkThreshold;
-    profile.runThreshold = saved.runThreshold;
-    profile.fireThreshold = saved.fireThreshold;
+  if (saved && typeof saved === "object") {
+    // Keep the profile's value for anything missing or broken.
+    if (isStickAxes(saved.walkStick)) profile.walkStick = saved.walkStick;
+    if (isStickAxes(saved.fireStick)) profile.fireStick = saved.fireStick;
+    profile.walkThreshold = numberOr(
+      saved.walkThreshold,
+      profile.walkThreshold,
+    );
+    profile.runThreshold = numberOr(saved.runThreshold, profile.runThreshold);
+    profile.fireThreshold = numberOr(
+      saved.fireThreshold,
+      profile.fireThreshold,
+    );
     // Global buttons come from the saved config.
     gamepadState.globalButtons = normaliseMappings(saved.buttons, true);
   } else {

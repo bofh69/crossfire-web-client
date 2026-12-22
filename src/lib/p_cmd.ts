@@ -466,12 +466,12 @@ const builtinCommands: ConsoleCommand[] = [
       "Syntax:\n" +
       "  debug bigface      Click a tile to display bigface/multitile info in the info panel\n" +
       "  debug bigfaces     Display all currently active bigface entries in the info panel\n" +
-      "  debug colors       Show all message colors with their names in the info panel\n" +
       "  debug face <num>   Display all known data for face <num>, including pixel size,\n" +
       "                     image URL, smooth face mapping, and any pending name/checksum\n" +
       "  debug mem          Show virtual-map and fog-cache memory usage statistics\n" +
       "  debug perf         Toggle periodic performance logging on/off\n" +
       "  debug pos          Display the player's current position in the virtual map\n" +
+      "  debug text         Show all message colors and fonts in the info panel\n" +
       "  debug tile         Click a tile to display all tile data in the info panel\n" +
       "  debug watch        Click a tile to start watching; every server update to that\n" +
       "                     cell is displayed in the info panel.  Run again to stop watching.\n" +

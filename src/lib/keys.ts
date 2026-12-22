@@ -331,14 +331,48 @@ function saveBindings(): void {
   }
 }
 
+/** True if `v` is a saved binding with all its fields. */
+function isSavedBinding(v: unknown): v is SavedBinding {
+  if (!v || typeof v !== "object") return false;
+  const b = v as Record<string, unknown>;
+  return (
+    typeof b.keysym === "string" &&
+    typeof b.flags === "string" &&
+    typeof b.command === "string"
+  );
+}
+
 function loadGlobalBindings(): boolean {
   const data = loadConfig<SavedBinding[] | null>(STORAGE_KEY, null);
   if (!data || !Array.isArray(data)) return false;
   globalBindings = [];
   for (const entry of data) {
+    if (!isSavedBinding(entry)) continue;
     keybindInsert(entry.keysym, parseFlags(entry.flags), entry.command, true);
   }
+  repairSavedBindings();
   return true;
+}
+
+/** Config key holding the number of saved-binding repairs applied. */
+const REPAIRS_STORAGE_KEY = "keybindings_repairs";
+
+/**
+ * Repair global bindings saved by older versions, once.  Repair 1: the
+ * default "e" binding was saved for Ctrl+e only, so plain e did nothing.
+ */
+function repairSavedBindings(): void {
+  if (loadConfig<number>(REPAIRS_STORAGE_KEY, 0) >= 1) return;
+  const has = (pred: (kb: KeyBind) => boolean): boolean =>
+    globalBindings.some((kb) => kb.keysym === "e" && pred(kb));
+  if (
+    has((kb) => kb.flags === KEYF_MOD_CTRL && kb.command === "examine") &&
+    !has((kb) => (kb.flags & KEYF_MOD_MASK) === 0)
+  ) {
+    keybindInsert("e", 0, "examine", true);
+    saveBindings();
+  }
+  saveConfig(REPAIRS_STORAGE_KEY, 1);
 }
 
 function loadCharBindingsForName(charName: string): void {
@@ -349,6 +383,7 @@ function loadCharBindingsForName(charName: string): void {
   charBindings = [];
   if (!data || !Array.isArray(data)) return;
   for (const entry of data) {
+    if (!isSavedBinding(entry)) continue;
     keybindInsert(entry.keysym, parseFlags(entry.flags), entry.command, false);
   }
 }

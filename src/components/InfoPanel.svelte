@@ -136,6 +136,8 @@
   const FILTERS_KEY = "info_filters";
   /** Config key of the saved command history. */
   const HISTORY_KEY = "info_commandHistory";
+  /** How many commands the history keeps in memory. */
+  const MAX_HISTORY = 1000;
   /** How many commands the saved history keeps. */
   const MAX_SAVED_HISTORY = 100;
   /** Commands that take a password, which are never saved in the history. */
@@ -246,11 +248,16 @@
 
   // Command history: oldest entry at index 0, newest at the end.  It is
   // saved, so it survives a reload.
-  let commandHistory: string[] = $state(
-    loadConfig<unknown[]>(HISTORY_KEY, [])
+  let commandHistory: string[] = $state(loadSavedHistory());
+
+  /** The saved command history, ignoring anything that is not a string. */
+  function loadSavedHistory(): string[] {
+    const saved = loadConfig<unknown>(HISTORY_KEY, []);
+    if (!Array.isArray(saved)) return [];
+    return saved
       .filter((cmd): cmd is string => typeof cmd === "string")
-      .slice(-MAX_SAVED_HISTORY),
-  );
+      .slice(-MAX_SAVED_HISTORY);
+  }
   // -1 = not browsing history (live input); counts from newest (0) to oldest (length-1).
   let historyIndex = $state(-1);
   // Current input saved before browsing so we can restore it on ArrowDown.
@@ -925,7 +932,7 @@
       commandHistory.length === 0 ||
       commandHistory[commandHistory.length - 1] !== cmd
     ) {
-      commandHistory = [...commandHistory, cmd];
+      commandHistory = [...commandHistory, cmd].slice(-MAX_HISTORY);
       saveConfig(
         HISTORY_KEY,
         commandHistory.filter(isSavableCommand).slice(-MAX_SAVED_HISTORY),

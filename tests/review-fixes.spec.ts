@@ -269,3 +269,107 @@ describe("password redaction", () => {
     }
   });
 });
+
+describe("login fields", () => {
+  test("names and passwords over 255 bytes are refused", async () => {
+    const { checkLoginFieldLengths } = await import("../src/lib/client");
+    expect(checkLoginFieldLengths("bob", "x".repeat(255))).toBe("");
+    expect(checkLoginFieldLengths("bob", "x".repeat(256))).not.toBe("");
+    // Bytes, not characters: "å" is two bytes in UTF-8.
+    expect(checkLoginFieldLengths("å".repeat(128))).not.toBe("");
+  });
+});
+
+describe("spell list", () => {
+  beforeEach(() => {
+    vi.resetModules();
+  });
+
+  /** An addspell entry without the spellmon 2 fields. */
+  function spellBytes(tag: number, name: string): number[] {
+    const out: number[] = [];
+    const int = (v: number, n: number) => {
+      for (let i = n - 1; i >= 0; i--) out.push((v >> (8 * i)) & 0xff);
+    };
+    int(tag, 4);
+    for (let i = 0; i < 5; i++) int(1, 2); // level, time, mana, grace, damage
+    int(0, 1); // skill
+    int(0, 4); // path
+    int(0, 4); // face
+    int(name.length, 1);
+    for (const c of name) out.push(c.charCodeAt(0));
+    int(0, 2); // message length
+    return out;
+  }
+
+  test("spells parse when the server refused spellmon 2", async () => {
+    const items = await import("../src/lib/cmd_items");
+    items.setSpellmonLevel("1");
+    items.setSpellmonLevel("FALSE");
+    const bytes = new Uint8Array([
+      ...spellBytes(7, "light"),
+      ...spellBytes(8, "heal"),
+    ]);
+    items.AddspellCmd(new DataView(bytes.buffer), bytes.length);
+    expect(items.spells.map((s) => [s.tag, s.name])).toEqual([
+      [7, "light"],
+      [8, "heal"],
+    ]);
+  });
+});
+
+describe("command window", () => {
+  test("only comc acks count as received commands", async () => {
+    vi.resetModules();
+    const player = await import("../src/lib/player");
+    const socket = { commandSent: 5, commandReceived: 0 };
+    player.setSocket(
+      socket as unknown as Parameters<typeof player.setSocket>[0],
+    );
+    player.notifyNcomAck(4);
+    expect(socket.commandReceived).toBe(4);
+  });
+});
+
+describe("saved settings", () => {
+  beforeEach(() => {
+    vi.resetModules();
+    vi.stubGlobal("localStorage", fakeLocalStorage());
+  });
+
+  test("a failed backup restore keeps the old settings", async () => {
+    const storage = await import("../src/lib/storage");
+    storage.saveConfig("a", 1);
+    const store = localStorage as unknown as {
+      setItem: (k: string, v: string) => void;
+    };
+    const setItem = store.setItem;
+    let writes = 0;
+    store.setItem = (k, v) => {
+      if (++writes === 2) throw new DOMException("full", "QuotaExceededError");
+      setItem(k, v);
+    };
+    const backup = storage.exportConfigBackup();
+    backup.values = { b: 2, c: 3 };
+    expect(() => storage.importConfigBackup(backup)).toThrow();
+    store.setItem = setItem;
+    expect(storage.loadConfig("a", 0)).toBe(1);
+    expect(storage.loadConfig("b", 0)).toBe(0);
+  });
+
+  test("broken bindings are skipped and Ctrl+e examine gets plain e", async () => {
+    const storage = await import("../src/lib/storage");
+    storage.saveConfig("keybindings", [
+      { keysym: "e", flags: "R", command: "examine" },
+      { keysym: "x", command: "no flags" },
+      null,
+    ]);
+    const keys = await import("../src/lib/keys");
+    keys.keybindingsInit();
+    const bindings = keys.getBindings();
+    expect(bindings.map((kb) => kb.command)).not.toContain("no flags");
+    expect(
+      bindings.find((kb) => kb.keysym === "e" && kb.flags === 0)?.command,
+    ).toBe("examine");
+  });
+});

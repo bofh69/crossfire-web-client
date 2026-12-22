@@ -294,6 +294,23 @@ export function clientNegotiate(): void {
 
 // ── Account-based login commands (loginmethod >= 1) ─────────────────────────
 
+/** Longest name or password, in UTF-8 bytes, that a login packet can hold. */
+export const MAX_LOGIN_FIELD_BYTES = 255;
+
+/**
+ * Check names and passwords before they go into a login packet, where each
+ * has a one-byte length.
+ *
+ * @returns An error message for the user, or "" if all values fit.
+ */
+export function checkLoginFieldLengths(...values: string[]): string {
+  return values.some(
+    (v) => textEncoder.encode(v).length > MAX_LOGIN_FIELD_BYTES,
+  )
+    ? `Names and passwords can be at most ${MAX_LOGIN_FIELD_BYTES} bytes long.`
+    : "";
+}
+
 function addLengthPrefixedString(sl: SockList, value: string): void {
   const valueBytes = textEncoder.encode(value);
   sl.addChar(valueBytes.length);
